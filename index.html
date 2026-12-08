@@ -179,6 +179,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg
  #z-export .z-sheet{border:1px solid var(--border2)}
  #z-toast{bottom:36px}
 }
+/* ===== v3: finanzas ===== */
+.ab{margin-top:0}
+.ab .rr input{width:auto;min-width:0}
+.ab .rr select{width:auto;flex:0 0 92px}
+.z-addbtn{display:block;width:100%;padding:13px;margin:.25rem 0 .9rem;border:1.5px dashed var(--gold);border-radius:12px;background:transparent;color:var(--gold2);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer}
+.z-addbtn.open{border-style:solid;background:var(--surface)}
+.z-fl{font-size:11px;color:var(--text2);margin:0 0 3px 2px}
+#fin-sum{margin:0 0 12px}
+#fin-sum .z-kpis{grid-template-columns:repeat(3,1fr);margin-bottom:8px}
+#fin-sum .z-kpi{padding:10px}
+#fin-sum .z-kpi b{font-size:17px}
+.z-fsrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.z-fsrow .z-lnk{background:none;border:none;color:var(--gold2);font-family:inherit;font-size:12px;cursor:pointer;text-align:left;padding:4px 0}
+body.z-typing #chat-btn{display:none!important}
 </style>
 <div id="z-settings" style="display:none;position:fixed;bottom:142px;left:16px;width:250px;max-height:72vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border2);border-radius:16px;z-index:151;flex-direction:column;gap:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
   <div><div class="z-sec-t">Idioma</div><div style="display:flex;gap:6px"><button class="z-lang-btn z-on" data-l="pt" onclick="setLang('pt')">PT</button><button class="z-lang-btn" data-l="es" onclick="setLang('es')">ES</button><button class="z-lang-btn" data-l="en" onclick="setLang('en')">EN</button></div></div>
@@ -403,18 +417,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.3" stroke-linecap="round"><path d="M8,9 Q8,5 12,5 Q16,5 16,9"/><rect x="4" y="9" width="16" height="12" rx="3"/><circle cx="12" cy="15" r="2.5"/></svg>
     <span style="font-family:Georgia,serif;font-size:17px;font-weight:700;color:var(--gold2)">Finanças</span>
   </div>
+  <div id="fin-sum"></div>
   <div class="fr" style="flex-wrap:wrap;gap:5px 5px;">
-    <button class="fb on" data-tab="contas" onclick="showFin(this,'contas')">Contas</button>
-    <button class="fb" data-tab="gastos" onclick="showFin(this,'gastos')">Gastos</button>
-    <button class="fb" data-tab="orc" onclick="showFin(this,'orc')">Orçamento</button>
-    <button class="fb" data-tab="comp" onclick="showFin(this,'comp')">Compras</button>
-    <button class="fb" data-tab="div" onclick="showFin(this,'div')">Dívidas</button>
-    <button class="fb" data-tab="inv" onclick="showFin(this,'inv')">Investim.</button>
-    <button class="fb" data-tab="metasf" onclick="showFin(this,'metasf')">Metas</button>
+    <button class="fb on" data-tab="gastos" onclick="showFin(this,'gastos')">Gastos</button>
     <button class="fb" data-tab="ing" onclick="showFin(this,'ing')">Ingressos</button>
+    <button class="fb" data-tab="contas" onclick="showFin(this,'contas')">Contas</button>
+    <button class="fb" data-tab="orc" onclick="showFin(this,'orc')">Orçamento</button>
     <button class="fb" data-tab="graf" onclick="showFin(this,'graf')">📊 Gráficos</button>
+    <button class="fb" data-tab="metasf" onclick="showFin(this,'metasf')">Metas</button>
+    <button class="fb" data-tab="inv" onclick="showFin(this,'inv')">Investimentos</button>
+    <button class="fb" data-tab="div" onclick="showFin(this,'div')">Dívidas</button>
+    <button class="fb" data-tab="comp" onclick="showFin(this,'comp')">Compras</button>
   </div>
-  <div id="fin-contas">
+  <div id="fin-contas" style="display:none">
     <div id="billslist"></div>
     <div class="ab">
       <input id="bn" placeholder="Nome da conta">
@@ -425,7 +440,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg
       <button class="btn" onclick="addBill()">+ Adicionar conta</button>
     </div>
   </div>
-  <div id="fin-gastos" style="display:none">
+  <div id="fin-gastos">
     <div id="gsum"></div><div id="implog" style="font-size:11px;color:var(--text2);margin:.3rem 0"></div><div id="glist"></div>
     <div class="ab">
       <input id="gd" placeholder="Descrição">
@@ -794,6 +809,7 @@ async function api(table,method,body,filter){
     const r=await fetch(url,o);
     if(r.status===204)return true;
     const t=await r.text();
+    if(method!=='GET'&&(table==='gastos'||table==='ingresos'||table==='bills')&&typeof zFinSumSoon==='function')zFinSumSoon();
     try{return JSON.parse(t);}catch{return [];}
   }catch(e){
     console.error('API error:',table,method,e);
@@ -818,9 +834,11 @@ function render(){
   else if(curTab==='fin'){
     // show contas tab by default
     const activeTab=document.querySelector('#s-fin .fb.on');
-    const tab=activeTab?activeTab.getAttribute('data-tab'):'contas';
-    if(tab==='contas'||!activeTab)renderBills();
-    else if(tab==='gastos')renderGastos();
+    const tab=activeTab?activeTab.getAttribute('data-tab'):'gastos';
+    zFinSummary();
+    if(tab==='contas')renderBills();
+    else if(tab==='ing')renderIngressos();
+    else if(!activeTab||tab==='gastos')renderGastos();
     else if(tab==='orc')renderOrc();
     else if(tab==='comp')renderComp();
     else if(tab==='div')renderDiv();
@@ -1016,6 +1034,7 @@ async function addPs(){const t=document.getElementById('pt').value.trim();if(!t)
 
 // FIN
 function showFin(btn,tab){
+  zFinSummary();
   document.querySelectorAll('#s-fin .fb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
   ['contas','gastos','orc','comp','div','inv','metasf','ing','graf'].forEach(t=>document.getElementById('fin-'+t).style.display=t===tab?'block':'none');
   if(tab==='contas')renderBills();else if(tab==='gastos')renderGastos();else if(tab==='orc')renderOrc();else if(tab==='comp')renderComp();else if(tab==='div')renderDiv();else if(tab==='inv')renderInv();else if(tab==='metasf')renderMetasF();else if(tab==='ing')renderIngressos();else if(tab==='graf')renderGraf();
@@ -1279,7 +1298,7 @@ async function renderGraf(){
   if(catsK.length){
     if(ctxCat)ctxCat.style.display='';
     if(emptyCat)emptyCat.style.display='none';
-    chartCat=new Chart(ctxCat,{type:'doughnut',data:{labels:catsK,datasets:[{data:catsK.map(c=>catMap[c].toFixed(2)),backgroundColor:cores,borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#A0B4D8',font:{size:12}}}},cutout:'65%'}});
+    chartCat=new Chart(ctxCat,{type:'doughnut',data:{labels:catsK.map(c=>ZT(c)),datasets:[{data:catsK.map(c=>catMap[c].toFixed(2)),backgroundColor:cores,borderWidth:0}]},options:{plugins:{legend:{labels:{color:'#A0B4D8',font:{size:12}}}},cutout:'65%'}});
   } else {
     if(ctxCat)ctxCat.style.display='none';
     if(emptyCat)emptyCat.style.display='flex';
@@ -1298,7 +1317,7 @@ async function renderGraf(){
   // Resumo gastos
   const totalMes=Object.values(catMap).reduce((s,v)=>s+v,0);
   var _ml=MN[parseInt(mes.split('-')[1])-1]+' '+mes.split('-')[0];
-  document.getElementById('graf-resumo').innerHTML=totalMes?`<div class="card" style="text-align:center"><div style="font-family:Georgia,serif;font-size:28px;color:var(--gold)">R$ ${totalMes.toFixed(0)}</div><div class="dt">total gasto em ${_ml}</div></div>`:'';
+  document.getElementById('graf-resumo').innerHTML=totalMes?`<div class="card" style="text-align:center"><div style="font-family:Georgia,serif;font-size:28px;color:var(--gold)">R$ ${totalMes.toFixed(0)}</div><div class="dt">${zL('total gasto em','total gastado en','total spent in')} ${_ml}</div></div>`:'';
 
   // Ingresos vs Gastos — últimos 6 meses
   var ingressosAll=[];
@@ -1306,13 +1325,13 @@ async function renderGraf(){
   const totIng=meses.map(m=>ingressosAll.filter(g=>g.data&&g.data.startsWith(m)&&g.cur==='BRL').reduce((s,g)=>s+Number(g.val),0));
   const ctxIng=document.getElementById('chart-ing-vs-gas');
   if(chartIngVsGas){chartIngVsGas.destroy();chartIngVsGas=null;}
-  if(ctxIng)chartIngVsGas=new Chart(ctxIng,{type:'bar',data:{labels:labMes,datasets:[{label:'Ingressos',data:totIng,backgroundColor:'rgba(122,184,232,0.7)',borderColor:'#7AB8E8',borderWidth:1,borderRadius:6},{label:'Gastos',data:totMes,backgroundColor:'rgba(232,122,184,0.7)',borderColor:'#E87AB8',borderWidth:1,borderRadius:6}]},options:{plugins:{legend:{labels:{color:'#A0B4D8',font:{size:11}}}},scales:{x:{ticks:{color:'#7A9CC8'},grid:{display:false}},y:{ticks:{color:'#7A9CC8'},grid:{color:'#141C2E'}}}}});
+  if(ctxIng)chartIngVsGas=new Chart(ctxIng,{type:'bar',data:{labels:labMes,datasets:[{label:ZT('Ingressos'),data:totIng,backgroundColor:'rgba(122,184,232,0.7)',borderColor:'#7AB8E8',borderWidth:1,borderRadius:6},{label:ZT('Gastos'),data:totMes,backgroundColor:'rgba(232,122,184,0.7)',borderColor:'#E87AB8',borderWidth:1,borderRadius:6}]},options:{plugins:{legend:{labels:{color:'#A0B4D8',font:{size:11}}}},scales:{x:{ticks:{color:'#7A9CC8'},grid:{display:false}},y:{ticks:{color:'#7A9CC8'},grid:{color:'#141C2E'}}}}});
 
   // Balance mensal
   const balMes=meses.map((m,i)=>totIng[i]-totMes[i]);
   const ctxBal=document.getElementById('chart-balance');
   if(chartBalance){chartBalance.destroy();chartBalance=null;}
-  if(ctxBal)chartBalance=new Chart(ctxBal,{type:'bar',data:{labels:labMes,datasets:[{label:'Balance',data:balMes,backgroundColor:balMes.map(v=>v>=0?'rgba(122,232,184,0.7)':'rgba(232,112,112,0.7)'),borderColor:balMes.map(v=>v>=0?'#7AE8B8':'#E87070'),borderWidth:1,borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#7A9CC8'},grid:{display:false}},y:{ticks:{color:'#7A9CC8'},grid:{color:'#141C2E'}}}}});
+  if(ctxBal)chartBalance=new Chart(ctxBal,{type:'bar',data:{labels:labMes,datasets:[{label:ZT('Balance'),data:balMes,backgroundColor:balMes.map(v=>v>=0?'rgba(122,232,184,0.7)':'rgba(232,112,112,0.7)'),borderColor:balMes.map(v=>v>=0?'#7AE8B8':'#E87070'),borderWidth:1,borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#7A9CC8'},grid:{display:false}},y:{ticks:{color:'#7A9CC8'},grid:{color:'#141C2E'}}}}});
 
   // Resumo ingresos
   const totalIngMes=ingressosAll.filter(g=>g.data&&g.data.startsWith(mes)&&g.cur==='BRL').reduce((s,g)=>s+Number(g.val),0);
@@ -1726,7 +1745,7 @@ const ZDICT={
  '+campo':{es:'+campo',en:'+field'},'Ícone':{es:'Icono',en:'Icon'},
  '+ Adicionar área':{es:'+ Añadir área',en:'+ Add area'}
 };
-/*ZADD*/Object.assign(ZDICT,{"Exportar para Excel":{es:"Exportar a Excel",en:"Export to Excel"},"Baixe seus dados em um arquivo .xlsx":{es:"Descarga tus datos en un archivo .xlsx",en:"Download your data as an .xlsx file"},"Tudo":{es:"Todo",en:"Everything"},"Tarefas, finanças e saúde":{es:"Tareas, finanzas y salud",en:"Tasks, finances and health"},"Resumo, contas, gastos, ingressos, investimentos, metas":{es:"Resumen, cuentas, gastos, ingresos, inversiones, metas",en:"Summary, bills, spending, income, investments, goals"},"Trabalho e pessoal":{es:"Trabajo y personal",en:"Work and personal"},"Peso, treinos, alimentação, sono":{es:"Peso, entrenamientos, alimentación, sueño",en:"Weight, workouts, food, sleep"},"Cancelar":{es:"Cancelar",en:"Cancel"},"Ajustes":{es:"Ajustes",en:"Settings"},"+ Tarefa":{es:"+ Tarea",en:"+ Task"},"+ Gasto":{es:"+ Gasto",en:"+ Expense"},"+ Conta":{es:"+ Cuenta",en:"+ Bill"},"+ Ingresso":{es:"+ Ingreso",en:"+ Income"},"Painel":{es:"Panel",en:"Dashboard"},"📊 Painel":{es:"📊 Panel",en:"📊 Dashboard"},"📊 Gráficos":{es:"📊 Gráficos",en:"📊 Charts"},"tarefa(s) em atraso!":{es:"tarea(s) atrasada(s)!",en:"overdue task(s)!"},"gastos importados!":{es:"gastos importados!",en:"expenses imported!"},"Tarefa":{es:"Tarea",en:"Task"},"Categoria":{es:"Categoría",en:"Category"},"Prioridade":{es:"Prioridad",en:"Priority"},"Prazo":{es:"Plazo",en:"Due date"},"Concluída":{es:"Completada",en:"Completed"},"Notas":{es:"Notas",en:"Notes"},"Conta":{es:"Cuenta",en:"Bill"},"Valor":{es:"Valor",en:"Amount"},"Moeda":{es:"Moneda",en:"Currency"},"Vencimento":{es:"Vencimiento",en:"Due date"},"Paga":{es:"Pagada",en:"Paid"},"Banco":{es:"Banco",en:"Bank"},"Forma de pagamento":{es:"Forma de pago",en:"Payment method"},"Data":{es:"Fecha",en:"Date"},"Descrição":{es:"Descripción",en:"Description"},"Pessoa":{es:"Persona",en:"Person"},"Nome":{es:"Nombre",en:"Name"},"Aplicado":{es:"Aplicado",en:"Invested"},"Valor atual":{es:"Valor actual",en:"Current value"},"Meta":{es:"Meta",en:"Goal"},"Alvo":{es:"Objetivo",en:"Target"},"Atual":{es:"Actual",en:"Current"},"Item":{es:"Ítem",en:"Item"},"Quantidade":{es:"Cantidad",en:"Quantity"},"Preço":{es:"Precio",en:"Price"},"Comprado":{es:"Comprado",en:"Bought"},"Tipo":{es:"Tipo",en:"Type"},"Proteína (g)":{es:"Proteína (g)",en:"Protein (g)"},"Alta":{es:"Alta",en:"High"},"Média":{es:"Media",en:"Medium"},"Baixa":{es:"Baja",en:"Low"},"Peso":{es:"Peso",en:"Weight"},"Treino":{es:"Entrenamiento",en:"Workout"},"Alimentação":{es:"Alimentación",en:"Food"},"Sono":{es:"Sueño",en:"Sleep"},"Sem campos = lista simples. Adicione campos abaixo se quiser (ex.: Destino/texto, Custo/número, Data).":{es:"Sin campos = lista simple. Añade campos abajo si quieres (ej.: Destino/texto, Costo/número, Fecha).",en:"No fields = simple list. Add fields below if you want (e.g. Destination/text, Cost/number, Date)."},"Tarefas":{es:"Tareas",en:"Tasks"},"Ingressos":{es:"Ingresos",en:"Income"},"Ingressos vs Gastos (6 meses)":{es:"Ingresos vs Gastos (6 meses)",en:"Income vs Spending (6 months)"},"Balance mensal (BRL)":{es:"Balance mensual (BRL)",en:"Monthly balance (BRL)"},"Balance":{es:"Balance",en:"Balance"},"Boleto":{es:"Boleto",en:"Bank slip"},"Salário":{es:"Salario",en:"Salary"},"Investimentos":{es:"Inversiones",en:"Investments"},"Outros":{es:"Otros",en:"Other"},"+ Adicionar ingresso":{es:"+ Añadir ingreso",en:"+ Add income"},"kcal — meta:":{es:"kcal — meta:",en:"kcal — goal:"},"g prot — meta:":{es:"g prot — meta:",en:"g protein — goal:"},"ml — meta:":{es:"ml — meta:",en:"ml — goal:"},"horas":{es:"horas",en:"hours"},"Média 7 dias:":{es:"Promedio 7 días:",en:"7-day average:"},"+ Add":{es:"+ Añadir",en:"+ Add"},"✏️ atualizar":{es:"✏️ actualizar",en:"✏️ update"},"🏋️ Treino":{es:"🏋️ Entrenamiento",en:"🏋️ Workout"},"Meia-noite":{es:"Medianoche",en:"Midnight"},"Rose":{es:"Rosa",en:"Rose"},"Esmeralda":{es:"Esmeralda",en:"Emerald"},"Lavanda":{es:"Lavanda",en:"Lavender"},"Mercado":{es:"Supermercado",en:"Groceries"},"Transporte":{es:"Transporte",en:"Transport"},"Moradia":{es:"Vivienda",en:"Housing"},"Restaurante":{es:"Restaurante",en:"Restaurant"},"Farmácia":{es:"Farmacia",en:"Pharmacy"},"Lazer":{es:"Ocio",en:"Leisure"},"País / notas (opcional)":{es:"País / notas (opcional)",en:"Country / notes (optional)"},"Horas":{es:"Horas",en:"Hours"},"Qtd":{es:"Cant.",en:"Qty"},"Descrição (ex: Salário)":{es:"Descripción (ej: Salario)",en:"Description (e.g. Salary)"},"Meta de peso (kg)":{es:"Meta de peso (kg)",en:"Weight goal (kg)"},"Minutos":{es:"Minutos",en:"Minutes"},"Proteína g":{es:"Proteína g",en:"Protein g"},"Horas dormidas":{es:"Horas dormidas",en:"Hours slept"},"Outro valor (ml)":{es:"Otro valor (ml)",en:"Other amount (ml)"},"Notas (opcional)":{es:"Notas (opcional)",en:"Notes (optional)"},"Ex: reunião sexta 10h, prioridade alta...":{es:"Ej: reunión el viernes a las 10, prioridad alta...",en:"E.g.: meeting Friday 10am, high priority..."}});/*ENDZADD*/
+/*ZADD*/Object.assign(ZDICT,{"Exportar para Excel":{es:"Exportar a Excel",en:"Export to Excel"},"Baixe seus dados em um arquivo .xlsx":{es:"Descarga tus datos en un archivo .xlsx",en:"Download your data as an .xlsx file"},"Tudo":{es:"Todo",en:"Everything"},"Tarefas, finanças e saúde":{es:"Tareas, finanzas y salud",en:"Tasks, finances and health"},"Resumo, contas, gastos, ingressos, investimentos, metas":{es:"Resumen, cuentas, gastos, ingresos, inversiones, metas",en:"Summary, bills, spending, income, investments, goals"},"Trabalho e pessoal":{es:"Trabajo y personal",en:"Work and personal"},"Peso, treinos, alimentação, sono":{es:"Peso, entrenamientos, alimentación, sueño",en:"Weight, workouts, food, sleep"},"Cancelar":{es:"Cancelar",en:"Cancel"},"Ajustes":{es:"Ajustes",en:"Settings"},"+ Tarefa":{es:"+ Tarea",en:"+ Task"},"+ Gasto":{es:"+ Gasto",en:"+ Expense"},"+ Conta":{es:"+ Cuenta",en:"+ Bill"},"+ Ingresso":{es:"+ Ingreso",en:"+ Income"},"Painel":{es:"Panel",en:"Dashboard"},"📊 Painel":{es:"📊 Panel",en:"📊 Dashboard"},"📊 Gráficos":{es:"📊 Gráficos",en:"📊 Charts"},"tarefa(s) em atraso!":{es:"tarea(s) atrasada(s)!",en:"overdue task(s)!"},"gastos importados!":{es:"gastos importados!",en:"expenses imported!"},"Tarefa":{es:"Tarea",en:"Task"},"Categoria":{es:"Categoría",en:"Category"},"Prioridade":{es:"Prioridad",en:"Priority"},"Prazo":{es:"Plazo",en:"Due date"},"Concluída":{es:"Completada",en:"Completed"},"Notas":{es:"Notas",en:"Notes"},"Conta":{es:"Cuenta",en:"Bill"},"Valor":{es:"Valor",en:"Amount"},"Moeda":{es:"Moneda",en:"Currency"},"Vencimento":{es:"Vencimiento",en:"Due date"},"Paga":{es:"Pagada",en:"Paid"},"Banco":{es:"Banco",en:"Bank"},"Forma de pagamento":{es:"Forma de pago",en:"Payment method"},"Data":{es:"Fecha",en:"Date"},"Descrição":{es:"Descripción",en:"Description"},"Pessoa":{es:"Persona",en:"Person"},"Nome":{es:"Nombre",en:"Name"},"Aplicado":{es:"Aplicado",en:"Invested"},"Valor atual":{es:"Valor actual",en:"Current value"},"Meta":{es:"Meta",en:"Goal"},"Alvo":{es:"Objetivo",en:"Target"},"Atual":{es:"Actual",en:"Current"},"Item":{es:"Ítem",en:"Item"},"Quantidade":{es:"Cantidad",en:"Quantity"},"Preço":{es:"Precio",en:"Price"},"Comprado":{es:"Comprado",en:"Bought"},"Tipo":{es:"Tipo",en:"Type"},"Proteína (g)":{es:"Proteína (g)",en:"Protein (g)"},"Alta":{es:"Alta",en:"High"},"Média":{es:"Media",en:"Medium"},"Baixa":{es:"Baja",en:"Low"},"Peso":{es:"Peso",en:"Weight"},"Treino":{es:"Entrenamiento",en:"Workout"},"Alimentação":{es:"Alimentación",en:"Food"},"Sono":{es:"Sueño",en:"Sleep"},"Sem campos = lista simples. Adicione campos abaixo se quiser (ex.: Destino/texto, Custo/número, Data).":{es:"Sin campos = lista simple. Añade campos abajo si quieres (ej.: Destino/texto, Costo/número, Fecha).",en:"No fields = simple list. Add fields below if you want (e.g. Destination/text, Cost/number, Date)."},"Tarefas":{es:"Tareas",en:"Tasks"},"Ingressos":{es:"Ingresos",en:"Income"},"Ingressos vs Gastos (6 meses)":{es:"Ingresos vs Gastos (6 meses)",en:"Income vs Spending (6 months)"},"Balance mensal (BRL)":{es:"Balance mensual (BRL)",en:"Monthly balance (BRL)"},"Balance":{es:"Balance",en:"Balance"},"Boleto":{es:"Boleto",en:"Bank slip"},"Salário":{es:"Salario",en:"Salary"},"Investimentos":{es:"Inversiones",en:"Investments"},"Outros":{es:"Otros",en:"Other"},"+ Adicionar ingresso":{es:"+ Añadir ingreso",en:"+ Add income"},"kcal — meta:":{es:"kcal — meta:",en:"kcal — goal:"},"g prot — meta:":{es:"g prot — meta:",en:"g protein — goal:"},"ml — meta:":{es:"ml — meta:",en:"ml — goal:"},"horas":{es:"horas",en:"hours"},"Média 7 dias:":{es:"Promedio 7 días:",en:"7-day average:"},"+ Add":{es:"+ Añadir",en:"+ Add"},"✏️ atualizar":{es:"✏️ actualizar",en:"✏️ update"},"🏋️ Treino":{es:"🏋️ Entrenamiento",en:"🏋️ Workout"},"Meia-noite":{es:"Medianoche",en:"Midnight"},"Rose":{es:"Rosa",en:"Rose"},"Esmeralda":{es:"Esmeralda",en:"Emerald"},"Lavanda":{es:"Lavanda",en:"Lavender"},"Mercado":{es:"Supermercado",en:"Groceries"},"Transporte":{es:"Transporte",en:"Transport"},"Moradia":{es:"Vivienda",en:"Housing"},"Restaurante":{es:"Restaurante",en:"Restaurant"},"Farmácia":{es:"Farmacia",en:"Pharmacy"},"Lazer":{es:"Ocio",en:"Leisure"},"País / notas (opcional)":{es:"País / notas (opcional)",en:"Country / notes (optional)"},"Horas":{es:"Horas",en:"Hours"},"Qtd":{es:"Cant.",en:"Qty"},"Descrição (ex: Salário)":{es:"Descripción (ej: Salario)",en:"Description (e.g. Salary)"},"Meta de peso (kg)":{es:"Meta de peso (kg)",en:"Weight goal (kg)"},"Minutos":{es:"Minutos",en:"Minutes"},"Proteína g":{es:"Proteína g",en:"Protein g"},"Horas dormidas":{es:"Horas dormidas",en:"Hours slept"},"Outro valor (ml)":{es:"Otro valor (ml)",en:"Other amount (ml)"},"Notas (opcional)":{es:"Notas (opcional)",en:"Notes (optional)"},"Ex: reunião sexta 10h, prioridade alta...":{es:"Ej: reunión el viernes a las 10, prioridad alta...",en:"E.g.: meeting Friday 10am, high priority..."},"✕ Fechar":{es:"✕ Cerrar",en:"✕ Close"},"Exportar Finanças":{es:"Exportar Finanzas",en:"Export Finances"},"Quem deve":{es:"Quién debe",en:"Owed by"},"Recebida":{es:"Cobrada",en:"Received"},"Limite (BRL)":{es:"Límite (BRL)",en:"Limit (BRL)"},"Gasto no mês (BRL)":{es:"Gasto del mes (BRL)",en:"Spent this month (BRL)"},"% usado":{es:"% usado",en:"% used"},"Investim.":{es:"Inversión",en:"Investments"}});/*ENDZADD*/
 var ZNODES=[],ZATTRS=[];var ZSEEN=(window.WeakSet?new WeakSet():null);
 var ZLANG=localStorage.getItem('z-lang')||(function(){var n=(navigator.language||'pt').toLowerCase();return n.indexOf('es')===0?'es':(n.indexOf('en')===0?'en':'pt');})();
 /*ZPAT*/var ZPAT=[[/^(\d+)d atraso$/,["$1d de atraso","$1d overdue"]],[/^Pagas \((\d+)\)$/,["Pagadas ($1)","Paid ($1)"]],[/^(\d+) itens · (.*)$/,["$1 ítems · $2","$1 items · $2"]],[/^aplic\. (.*)$/,["aplic. $1","invested $1"]],[/^até (.*)$/,["hasta $1","by $1"]],[/^(\d+)\/(\d+) esta semana$/,["$1/$2 esta semana","$1/$2 this week"]],[/^(\d+) kcal · (\d+)g prot$/,["$1 kcal · $2g prot","$1 kcal · $2g protein"]],[/^· (\d+)g prot$/,["· $1g prot","· $1g protein"]],[/^(\d+) medicamentos?$/,["$1 medicamento(s)","$1 medication(s)"]],[/^(\d+) copos aprox\.$/,["$1 vasos aprox.","$1 glasses approx."]],[/^⚖️ Peso (.*)$/,["⚖️ Peso $1","⚖️ Weight $1"]],[/^Janeiro de (\d{4})$/,["Enero de $1","January $1"]],[/^Janeiro (\d{4})$/,["Enero $1","January $1"]],[/^total gasto em Janeiro (\d{4})$/,["total gastado en enero $1","total spent in January $1"]],[/^Fevereiro de (\d{4})$/,["Febrero de $1","February $1"]],[/^Fevereiro (\d{4})$/,["Febrero $1","February $1"]],[/^total gasto em Fevereiro (\d{4})$/,["total gastado en febrero $1","total spent in February $1"]],[/^Março de (\d{4})$/,["Marzo de $1","March $1"]],[/^Março (\d{4})$/,["Marzo $1","March $1"]],[/^total gasto em Março (\d{4})$/,["total gastado en marzo $1","total spent in March $1"]],[/^Abril de (\d{4})$/,["Abril de $1","April $1"]],[/^Abril (\d{4})$/,["Abril $1","April $1"]],[/^total gasto em Abril (\d{4})$/,["total gastado en abril $1","total spent in April $1"]],[/^Maio de (\d{4})$/,["Mayo de $1","May $1"]],[/^Maio (\d{4})$/,["Mayo $1","May $1"]],[/^total gasto em Maio (\d{4})$/,["total gastado en mayo $1","total spent in May $1"]],[/^Junho de (\d{4})$/,["Junio de $1","June $1"]],[/^Junho (\d{4})$/,["Junio $1","June $1"]],[/^total gasto em Junho (\d{4})$/,["total gastado en junio $1","total spent in June $1"]],[/^Julho de (\d{4})$/,["Julio de $1","July $1"]],[/^Julho (\d{4})$/,["Julio $1","July $1"]],[/^total gasto em Julho (\d{4})$/,["total gastado en julio $1","total spent in July $1"]],[/^Agosto de (\d{4})$/,["Agosto de $1","August $1"]],[/^Agosto (\d{4})$/,["Agosto $1","August $1"]],[/^total gasto em Agosto (\d{4})$/,["total gastado en agosto $1","total spent in August $1"]],[/^Setembro de (\d{4})$/,["Septiembre de $1","September $1"]],[/^Setembro (\d{4})$/,["Septiembre $1","September $1"]],[/^total gasto em Setembro (\d{4})$/,["total gastado en septiembre $1","total spent in September $1"]],[/^Outubro de (\d{4})$/,["Octubre de $1","October $1"]],[/^Outubro (\d{4})$/,["Octubre $1","October $1"]],[/^total gasto em Outubro (\d{4})$/,["total gastado en octubre $1","total spent in October $1"]],[/^Novembro de (\d{4})$/,["Noviembre de $1","November $1"]],[/^Novembro (\d{4})$/,["Noviembre $1","November $1"]],[/^total gasto em Novembro (\d{4})$/,["total gastado en noviembre $1","total spent in November $1"]],[/^Dezembro de (\d{4})$/,["Diciembre de $1","December $1"]],[/^Dezembro (\d{4})$/,["Diciembre $1","December $1"]],[/^total gasto em Dezembro (\d{4})$/,["total gastado en diciembre $1","total spent in December $1"]]];/*ENDZPAT*/
@@ -1753,10 +1772,12 @@ function ztAttrs(el){
     if(ZLANG!=='pt')el.setAttribute(a,ZT(o,ZLANG));
   });
 }
+function zOpts(root){if(!root||root.nodeType!==1)return;var os=root.tagName==='OPTION'?[root]:[].slice.call(root.querySelectorAll('option'));os.forEach(function(o){if(!o.hasAttribute('value'))o.setAttribute('value',o.textContent);});}
 function ztGrab(root){
   if(!root)return;
   if(root.nodeType===3){ztNode(root);return;}
   if(root.nodeType!==1)return;
+  zOpts(root);
   var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);var n;while(n=w.nextNode())ztNode(n);
   ztAttrs(root);
   if(root.querySelectorAll)root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(ztAttrs);
@@ -1792,11 +1813,11 @@ function zHome(k){
 function zQuick(k){
   var map={task:['work','wt'],gasto:['fin','gd','gastos'],conta:['fin','bn','contas'],ing:['fin','ingd','ing']};
   var m=map[k];goTo(m[0],zNavBtn(m[0])||document.querySelector('.nb'));
-  if(m[2]){var b=document.querySelector('#s-fin .fb[data-tab="'+m[2]+'"]');if(b)showFin(b,m[2]);}
+  if(m[2]){var b=document.querySelector('#s-fin .fb[data-tab="'+m[2]+'"]');if(b){showFin(b,m[2]);zToggleForm(m[2],true);}}
   setTimeout(function(){var e=document.getElementById(m[1]);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});try{e.focus({preventScroll:true});}catch(x){}}},350);
 }
 function zBRL(v,c){var t=ls('zentra-taxas',{usd:5.70,uyu:0.14});v=Number(v)||0;return c==='USD'?v*t.usd:(c==='UYU'?v*t.uyu:v);}
-function zFmt(n){return 'R$ '+Math.round(n).toLocaleString(zLoc());}
+function zFmt(n){var r=Math.round(n),a=String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g,ZLANG==='en'?',':'.');return (r<0?'-':'')+'R$ '+a;}
 function zK(n){return n>=1000?(n/1000).toFixed(n>=10000?0:1)+'k':String(Math.round(n));}
 function zEsc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function zSvgBars2(labels,a,b,la,lb){
@@ -1878,6 +1899,50 @@ async function zRenderPanel(){
   h+='</div></div>';
   box.innerHTML=h;
 }
+
+// ===== v3: finanzas =====
+function zToggleForm(t,force){
+  var sec=document.getElementById('fin-'+t);if(!sec)return;
+  var ab=sec.querySelector('.ab'),b=sec.querySelector('.z-addbtn');if(!ab||!b)return;
+  var open=force===undefined?ab.style.display==='none':force;
+  ab.style.display=open?'block':'none';b.classList.toggle('open',open);
+  b.textContent=open?'✕ Fechar':b.dataset.lab;
+  if(open){var f=ab.querySelector('input:not([type=file])');setTimeout(function(){try{ab.scrollIntoView({block:'nearest',behavior:'smooth'});if(f)f.focus({preventScroll:true});}catch(e){}},60);}
+}
+function zInitFin(){
+  ['contas','gastos','orc','comp','div','inv','metasf','ing'].forEach(function(t){
+    var sec=document.getElementById('fin-'+t);if(!sec||sec.querySelector('.z-addbtn'))return;
+    var ab=sec.querySelector('.ab');if(!ab)return;
+    var subs=ab.querySelectorAll('.btn'),last=subs[subs.length-1];
+    var b=document.createElement('button');b.type='button';b.className='z-addbtn';
+    var lab=last?last.textContent.trim():'+ Adicionar';b.textContent=lab;b.dataset.lab=lab;
+    sec.insertBefore(b,sec.firstChild);sec.insertBefore(ab,b.nextSibling);ab.style.display='none';
+    b.onclick=function(){zToggleForm(t);};
+    if(t!=='orc'&&last)last.addEventListener('click',function(){var first=ab.querySelector('input:not([type=file])');setTimeout(function(){if(first&&!first.value)zToggleForm(t,false);},900);});
+  });
+  var dl={bd:'Vencimento',gdate:'Data',ingdate:'Data',ddate:'Data',mfprazo:'Prazo'};
+  Object.keys(dl).forEach(function(id){var e=document.getElementById(id);if(e&&!e.previousElementSibling||e&&e.previousElementSibling.className!=='z-fl'){var l=document.createElement('div');l.className='z-fl';l.textContent=dl[id];e.parentNode.insertBefore(l,e);}});
+  document.addEventListener('focusin',function(e){if(e.target.closest&&e.target.closest('.ab'))document.body.classList.add('z-typing');});
+  document.addEventListener('focusout',function(){document.body.classList.remove('z-typing');});
+}
+var _zfs;function zFinSumSoon(){clearTimeout(_zfs);_zfs=setTimeout(zFinSummary,400);}
+async function zFinSummary(){
+  var box=document.getElementById('fin-sum');if(!box)return;
+  var R=await Promise.all(['gastos','ingresos','bills'].map(function(t){return api(t,'GET',null,'select=*');}));
+  var gs=Array.isArray(R[0])?R[0]:[],ig=Array.isArray(R[1])?R[1]:[],bl=Array.isArray(R[2])?R[2]:[];
+  var mes=tm();
+  function sm(a){return a.filter(function(x){return x.data&&String(x.data).slice(0,7)===mes;}).reduce(function(s,x){return s+zBRL(x.val,x.cur);},0);}
+  var gi=sm(ig),gg=sm(gs),bal=gi-gg;
+  var due=bl.filter(function(b){return !b.paid&&b.due&&du(b.due)<=7;}),ds=due.reduce(function(s,b){return s+zBRL(b.val,b.cur);},0);
+  var h='<div class="z-kpis">';
+  h+='<div class="z-kpi"><b>'+zFmt(gi)+'</b><small>'+zL('Ingressos','Ingresos','Income')+'</small></div>';
+  h+='<div class="z-kpi"><b>'+zFmt(gg)+'</b><small>'+zL('Gastos','Gastos','Spending')+'</small></div>';
+  h+='<div class="z-kpi"><b class="'+(bal>=0?'z-up':'z-dn')+'">'+(bal>=0?'+':'')+zFmt(bal)+'</b><small>'+zL('Balanço','Balance','Balance')+'</small></div>';
+  h+='</div><div class="z-fsrow"><button class="z-lnk" onclick="showFin(document.querySelector(\'#s-fin [data-tab=contas]\'),\'contas\')">'+(due.length?'⏰ '+due.length+' '+zL('conta(s) vencem em 7 dias','cuenta(s) vencen en 7 días','bill(s) due in 7 days')+' · '+zFmt(ds):'✓ '+zL('Nenhuma conta vencendo em 7 dias','Ninguna cuenta vence en 7 días','No bills due in 7 days'))+'</button>';
+  h+='<button class="z-xbtn" style="height:30px;white-space:nowrap" title="Exportar Finanças" onclick="zExport(\'fin\')">&#128202; Excel</button></div>';
+  box.innerHTML=h;
+}
+zInitFin();
 var ZXS=[
  {g:'tasks',t:'tasks',n:['Tarefas','Tareas','Tasks'],c:[['text','Tarefa'],['cat','Categoria'],['prio','Prioridade'],['due','Prazo'],['done','Concluída'],['notes','Notas']]},
  {g:'fin',t:'bills',n:['Contas','Cuentas','Bills'],c:[['name','Conta'],['val','Valor'],['cur','Moeda'],['due','Vencimento'],['paid','Paga'],['banco','Banco'],['forma_pagamento','Forma de pagamento']]},
@@ -1916,11 +1981,24 @@ async function zExport(kind){
       else if(c[0]==='cat'&&x.t==='tasks'&&v)v=ZT(CN[v]||v);
       else if(c[0]==='tipo'&&v)v=ZT({peso:'Peso',academia:'Treino',alimentacao:'Alimentação',sono:'Sono'}[v]||v);
       else if(c[0]==='cat'&&v)v=ZT(v);
+      else if(x.t==='registros'&&(c[0]==='valor'||c[0]==='banco')&&typeof v==='string'&&v.trim()!==''&&!isNaN(Number(v)))v=Number(v);
       o[heads[i]]=(v===undefined||v===null)?'':v;});return o;});
     var ws=XLSX.utils.json_to_sheet(out,{header:heads});
     ws['!cols']=heads.map(function(h){return{wch:Math.max(12,h.length+4)};});
     XLSX.utils.book_append_sheet(wb,ws,x.n[li].slice(0,31));
   });
+  if(kind==='fin'||kind==='all'){
+    var dv=ls('zentra-div',[]),hq=ZT('Quem deve'),hv=ZT('Valor'),hc=ZT('Moeda'),hb=ZT('Banco'),hr=ZT('Recebida');
+    var drows=dv.map(function(x){var o={};o[hq]=x.q;o[hv]=x.v;o[hc]=x.cur;o[hb]=x.ba||'';o[hr]=x.rec?yes:no;return o;});
+    var wsd=XLSX.utils.json_to_sheet(drows,{header:[hq,hv,hc,hb,hr]});wsd['!cols']=[{wch:20},{wch:12},{wch:10},{wch:14},{wch:12}];
+    XLSX.utils.book_append_sheet(wb,wsd,zL('Dívidas','Deudas','Debts'));
+    var orc=ls('zentra-orc',{}),mes0=tm(),spent={};
+    (data.gastos||[]).forEach(function(g){if(g.data&&String(g.data).slice(0,7)===mes0)spent[g.cat]=(spent[g.cat]||0)+zBRL(g.val,g.cur);});
+    var hk=ZT('Categoria'),hl=ZT('Limite (BRL)'),hs=ZT('Gasto no mês (BRL)'),hp=ZT('% usado');
+    var orows=Object.keys(orc).map(function(c){var o={};var sp=Math.round((spent[c]||0)*100)/100;o[hk]=ZT(c);o[hl]=orc[c];o[hs]=sp;o[hp]=orc[c]?Math.round(sp/orc[c]*100):0;return o;});
+    var wso=XLSX.utils.json_to_sheet(orows,{header:[hk,hl,hs,hp]});wso['!cols']=[{wch:18},{wch:14},{wch:20},{wch:10}];
+    XLSX.utils.book_append_sheet(wb,wso,zL('Orçamento','Presupuesto','Budget'));
+  }
   var names={all:'completo',fin:'financas',tasks:'tarefas',health:'saude'};
   XLSX.writeFile(wb,'Zentra_'+names[kind]+'_'+td()+'.xlsx');
   zToast(zL('Arquivo baixado ✓','Archivo descargado ✓','File downloaded ✓'));
