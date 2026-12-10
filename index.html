@@ -379,37 +379,43 @@ body.z-typing #chat-btn{display:none!important}
     <span style="font-family:Georgia,serif;font-size:17px;font-weight:700;color:var(--gold)">Pessoal</span>
   </div>
   <div id="ps-main" class="ss active">
+    <div id="ps-sum"></div>
     <div class="fr">
       <button class="fb on" onclick="fPes(this,'all')">Todas</button>
-      <button class="fb" onclick="fPes(this,'cliente')">Clientes</button>
-      <button class="fb" onclick="fPes(this,'pessoal')">Vida</button>
+      <button class="fb" onclick="fPes(this,'pessoal')">Pessoal</button>
       <button class="fb" onclick="fPes(this,'estudo')">Estudo</button>
       <button class="fb" onclick="fPes(this,'hist')">Histórico</button>
-      <button class="fb" onclick="psSub('metas')">Metas</button>
     </div>
-    <div id="pslist"></div>
-    <div class="ab">
-      <input id="pt" placeholder="Nova tarefa...">
+    <button type="button" class="z-addbtn" data-lab="+ Adicionar tarefa" onclick="zTogPs('ps-main')">+ Adicionar tarefa</button>
+    <div class="ab" style="display:none">
+      <input id="pt" placeholder="Nova tarefa..." onkeydown="if(event.key==='Enter')addPs()">
+      <input id="pnotes" placeholder="Notas (opcional)">
       <div class="rr">
-        <select id="pcat"><option value="pessoal">Vida</option><option value="estudo">Estudo</option></select>
+        <select id="pcat"><option value="pessoal">Pessoal</option><option value="estudo">Estudo</option></select>
         <select id="pprio"><option value="alta">Alta</option><option value="media" selected>Média</option><option value="baixa">Baixa</option></select>
       </div>
+      <div class="z-fl">Prazo</div>
       <input id="pdue" type="date">
-      <button class="btn" onclick="addPs()">+ Adicionar</button>
+      <button class="btn" onclick="addPs()">+ Adicionar tarefa</button>
     </div>
+    <div id="pslist"></div>
   </div>
   <div id="ps-metas" class="ss">
     <button class="back" onclick="psSub('main')">← Voltar</button>
-    <div class="sl">Metas</div>
-    <div id="metaslist"></div>
-    <div class="ab">
-      <input id="metainput" placeholder="Descrição da meta...">
-      <div class="rr">
-        <select id="metatipo"><option value="diaria">Diária</option><option value="semanal">Semanal</option><option value="mensal">Mensal</option><option value="anual">Anual</option><option value="unica">Única</option></select>
-        <input id="metadue" type="date" style="flex:1">
-      </div>
+    <div class="sl">Metas pessoais</div>
+    <div id="metas-sum"></div>
+    <button type="button" class="z-addbtn" data-lab="+ Adicionar meta" onclick="zTogPs('ps-metas')">+ Adicionar meta</button>
+    <div class="ab" style="display:none">
+      <input id="metainput" placeholder="Descrição da meta..." onkeydown="if(event.key==='Enter')addMeta()">
+      <div class="z-fl">Tipo</div>
+      <select id="metatipo"><option value="diaria">Diária</option><option value="semanal">Semanal</option><option value="mensal">Mensal</option><option value="anual">Anual</option><option value="unica" selected>Única</option></select>
+      <div class="z-fl">Objetivo (quantas vezes)</div>
+      <input id="metaalvo" type="number" min="1" step="1" value="1">
+      <div class="z-fl">Prazo</div>
+      <input id="metadue" type="date">
       <button class="btn" onclick="addMeta()">+ Adicionar meta</button>
     </div>
+    <div id="metaslist"></div>
   </div>
 </div>
 
@@ -971,7 +977,7 @@ async function renderHome(){
 }
 
 const CL={brinta:'b0',cliente:'b1',pessoal:'b2',estudo:'b3'};
-const CN={brinta:'Produto',cliente:'Cliente',pessoal:'Vida',estudo:'Estudo'};
+const CN={brinta:'Produto',cliente:'Cliente',pessoal:'Pessoal',estudo:'Estudo'};
 
 function miniT(t){return `<div class="tr ${t.done?'done':uc(t.due)}"><div style="flex:1"><div class="tx">${t.text}</div><div class="txm"><span class="badge ${CL[t.cat]||'b2'}">${CN[t.cat]||t.cat}</span>${t.due?`<span class="dt">${fd(t.due)}</span>`:''}${ul(t.due)}</div></div></div>`;}
 function miniB(b){return `<div class="tr urgent"><div style="flex:1"><div class="tx">${b.name}</div><div class="txm"><span class="amt">${b.val}</span><span class="amtc"> ${b.cur}</span>${b.banco?`<span class="badge b0">${b.banco}</span>`:''}</div></div></div>`;}
@@ -1028,11 +1034,11 @@ async function renderPes(){
     const fil=pf==='all'?all:all.filter(t=>t.cat===pf);
     document.getElementById('pslist').innerHTML=taskListHTML(fil);
   }
-  renderHab();renderMetas();
+  renderHab();zPsSummary();if(document.getElementById('ps-metas').classList.contains('active'))renderMetas();
 }
 function fPes(btn,f){pf=f;document.querySelectorAll('#s-pessoal .fb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderPes();}
-function psSub(s){document.querySelectorAll('#s-pessoal .ss').forEach(x=>x.classList.remove('active'));if(s==='main'){document.getElementById('ps-main').classList.add('active');}else{document.getElementById('ps-'+s).classList.add('active');}}
-async function addPs(){const t=document.getElementById('pt').value.trim();if(!t)return;await api('tasks','POST',{text:t,cat:document.getElementById('pcat').value,prio:document.getElementById('pprio').value,due:document.getElementById('pdue').value||null,done:false});['pt','pdue'].forEach(i=>document.getElementById(i).value='');renderPes();}
+function psSub(s){document.querySelectorAll('#s-pessoal .ss').forEach(x=>x.classList.remove('active'));if(s==='main'){document.getElementById('ps-main').classList.add('active');renderPes();}else{document.getElementById('ps-'+s).classList.add('active');if(s==='metas')renderMetas();}}
+async function addPs(){const t=document.getElementById('pt').value.trim();if(!t)return;const nt=document.getElementById('pnotes').value.trim();await api('tasks','POST',{text:t,cat:document.getElementById('pcat').value,prio:document.getElementById('pprio').value,due:document.getElementById('pdue').value||null,notes:nt||null,done:false});['pt','pnotes','pdue'].forEach(i=>document.getElementById(i).value='');zTogPs('ps-main',false);renderPes();}
 
 // FIN
 function showFin(btn,tab){
@@ -1175,7 +1181,8 @@ async function renderOrc(){
   const t=ls('zentra-taxas',{usd:5.70,uyu:0.14});
   document.getElementById('tusd').value=t.usd;
   document.getElementById('tuyu').value=t.uyu;
-  const o=ls('zentra-orc',{});
+  await zMigrate();
+  const orr=await api('orcamento','GET',null,'select=*');const o={};(Array.isArray(orr)?orr:[]).forEach(x=>{o[x.cat]=Number(x.val);});
   const cats=['Alimentação','Transporte','Academia','Saúde','Lazer','Estudo','Casa','Outro'];
   // Busca gastos do mês atual
   const mesAtual=tm();
@@ -1200,12 +1207,12 @@ async function renderOrc(){
         <span style="font-size:12px;color:var(--text2)"><span style="color:${cor};font-weight:600">R$ ${gasto.toFixed(0)}</span> / R$ ${lim}</span>
       </div>
       <div class="pbar"><div class="pfill" style="background:${cor};width:${pct}%"></div></div>
-      <div style="font-size:11px;color:var(--text3);margin-top:3px">${pct}% usado${pct>=100?' — limite atingido!':''}</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:3px">${pct}% ${zL('usado','usado','used')}${pct>=100?' — '+zL('limite atingido!','¡límite alcanzado!','limit reached!'):''}</div>
     </div>`;
   }).join('');
 }
 function saveTaxas(){lss('zentra-taxas',{usd:parseFloat(document.getElementById('tusd').value)||5.70,uyu:parseFloat(document.getElementById('tuyu').value)||0.14});alert('Taxas salvas!');}
-function addOrc(){const c=document.getElementById('ocat').value,v=parseFloat(document.getElementById('oval').value);if(!v)return;const o=ls('zentra-orc',{});o[c]=v;lss('zentra-orc',o);document.getElementById('oval').value='';renderOrc();}
+async function addOrc(){const c=document.getElementById('ocat').value,v=parseFloat(document.getElementById('oval').value);if(!v)return;const ex=await api('orcamento','GET',null,'select=id&cat=eq.'+encodeURIComponent(c));if(Array.isArray(ex)&&ex.length)await api('orcamento','PATCH',{val:v},'id=eq.'+ex[0].id);else await api('orcamento','POST',{cat:c,val:v});document.getElementById('oval').value='';renderOrc();}
 
 // COMPRAS (Supabase)
 async function renderComp(){
@@ -1221,10 +1228,16 @@ async function clearComp(){await api('compras','DELETE',null,'done=eq.true');ren
 async function addComp(){const n=document.getElementById('ci').value.trim();if(!n)return;await api('compras','POST',{nome:n,qtd:parseInt(document.getElementById('cq').value)||1,preco:parseFloat(document.getElementById('cp').value)||null,done:false});['ci','cq','cp'].forEach(i=>document.getElementById(i).value='');renderComp();}
 
 // DÍVIDAS
-function renderDiv(){const divs=ls('zentra-div',[]);const taxas=ls('zentra-taxas',{usd:5.70,uyu:0.14});const tot=divs.filter(d=>!d.rec).reduce((s,d)=>s+(d.cur==='BRL'?d.v:d.cur==='USD'?d.v*taxas.usd:d.v*taxas.uyu),0);document.getElementById('divlist').innerHTML=divs.length?divs.map((d,i)=>'<div class="tr '+(d.rec?'done':'')+'"><button class="cb '+(d.rec?'on':'')+'" onclick="togDiv('+i+')">'+(d.rec?'✓':'')+'</button><div style="flex:1"><div class="tx">'+d.q+'</div><div class="txm"><span class="amt">'+d.v+'</span><span class="amtc"> '+d.cur+'</span>'+(d.ba?'<span class="badge b0">'+d.ba+'</span>':'')+(d.rec?'<span class="dt">recebido</span>':'')+'</div></div><button class="xb" onclick="delDiv('+i+')">×</button></div>').join(''):'<div class="empty">Nenhuma dívida</div>';}
-function togDiv(i){const d=ls('zentra-div',[]);d[i].rec=!d[i].rec;lss('zentra-div',d);renderDiv();}
-function delDiv(i){const d=ls('zentra-div',[]);d.splice(i,1);lss('zentra-div',d);renderDiv();}
-function addDiv(){const q=document.getElementById('dquem').value.trim(),v=parseFloat(document.getElementById('dval').value);if(!q||isNaN(v))return;const d=ls('zentra-div',[]);d.push({q,v,cur:document.getElementById('dcur').value,ba:document.getElementById('dbanco').value||null,rec:false});lss('zentra-div',d);['dquem','dval'].forEach(i=>document.getElementById(i).value='');renderDiv();}
+async function renderDiv(){
+  await zMigrate();
+  const r=await api('dividas','GET',null,'select=*&order=created_at');const divs=Array.isArray(r)?r:[];
+  const taxas=ls('zentra-taxas',{usd:5.70,uyu:0.14});
+  const tot=divs.filter(d=>!d.rec).reduce((s,d)=>s+(d.cur==='BRL'?Number(d.val):d.cur==='USD'?Number(d.val)*taxas.usd:Number(d.val)*taxas.uyu),0);
+  document.getElementById('divlist').innerHTML=(divs.length?'<div class="z-kpis" style="grid-template-columns:1fr"><div class="z-kpi"><b>'+zFmt(tot)+'</b><small>'+zL('A receber (pendente, em BRL)','Por cobrar (pendiente, en BRL)','To collect (pending, in BRL)')+'</small></div></div>':'')+(divs.length?divs.map(d=>'<div class="tr '+(d.rec?'done':'')+'"><button class="cb '+(d.rec?'on':'')+'" onclick="togDiv(\''+d.id+'\','+(!d.rec)+')">'+(d.rec?'✓':'')+'</button><div style="flex:1"><div class="tx">'+zEsc(d.quem)+(d.descricao?' <span style="color:var(--text2);font-size:12px">· '+zEsc(d.descricao)+'</span>':'')+'</div><div class="txm"><span class="amt">'+zFmt(Number(d.val)).replace(/^R\$\s?/,'')+'</span><span class="amtc"> '+d.cur+'</span>'+(d.banco?'<span class="badge b0">'+zEsc(d.banco)+'</span>':'')+(d.data?'<span class="dt">'+fd(d.data)+'</span>':'')+(d.rec?'<span class="dt">'+zL('recebido','recibido','received')+'</span>':'')+'</div></div><button class="xb" onclick="delDiv(\''+d.id+'\')">×</button></div>').join(''):'<div class="empty">Nenhuma dívida</div>');
+}
+async function togDiv(id,v){await api('dividas','PATCH',{rec:v},'id=eq.'+id);renderDiv();}
+async function delDiv(id){if(!confirm(zL('Apagar dívida?','¿Eliminar deuda?','Delete debt?')))return;await api('dividas','DELETE',null,'id=eq.'+id);renderDiv();}
+async function addDiv(){const q=document.getElementById('dquem').value.trim(),v=parseFloat(document.getElementById('dval').value);if(!q||isNaN(v))return;await api('dividas','POST',{quem:q,val:v,cur:document.getElementById('dcur').value,banco:document.getElementById('dbanco').value||null,descricao:document.getElementById('ddesc').value.trim()||null,data:document.getElementById('ddate').value||null,rec:false});['dquem','ddesc','dval','ddate'].forEach(i=>document.getElementById(i).value='');renderDiv();}
 
 // EDIT GASTO
 let editGId=null;
@@ -1371,10 +1384,60 @@ function delHab(i){const h=ls('zentra-hab',[]);h.splice(i,1);lss('zentra-hab',h)
 function addHab(){const t=document.getElementById('habinput').value.trim();if(!t)return;const h=ls('zentra-hab',[]);h.push(t);lss('zentra-hab',h);document.getElementById('habinput').value='';renderHab();}
 
 // METAS
-function renderMetas(){const m=ls('zentra-metas',[]);const pl={diaria:'📅',semanal:'📆',mensal:'🗓',anual:'🎯',unica:'⭐'};document.getElementById('metaslist').innerHTML=m.length?m.map((x,i)=>'<div class="tr '+(x.done?'done':'')+'"><button class="cb '+(x.done?'on':'')+'" onclick="togMeta('+i+')">'+(x.done?'✓':'')+'</button><div style="flex:1"><div class="tx">'+x.t+'</div><div class="txm"><span class="badge b3">'+(pl[x.p]||'')+''+x.p+'</span>'+(x.d?'<span class="dt">'+fd(x.d)+'</span>':'')+'</div></div><button class="xb" onclick="delMeta('+i+')">×</button></div>').join(''):'<div class="empty">Nenhuma meta ainda</div>';}
-function togMeta(i){const m=ls('zentra-metas',[]);m[i].done=!m[i].done;lss('zentra-metas',m);renderMetas();}
-function delMeta(i){const m=ls('zentra-metas',[]);m.splice(i,1);lss('zentra-metas',m);renderMetas();}
-function addMeta(){const t=document.getElementById('metainput').value.trim();if(!t)return;const m=ls('zentra-metas',[]);m.push({t,p:document.getElementById('metatipo').value,d:document.getElementById('metadue').value||null,done:false});lss('zentra-metas',m);['metainput','metadue'].forEach(i=>document.getElementById(i).value='');renderMetas();}
+var ZPI={diaria:'📅',semanal:'📆',mensal:'🗓',anual:'🎯',unica:'⭐'};
+function zPL(t){return zL({diaria:'Diária',semanal:'Semanal',mensal:'Mensal',anual:'Anual',unica:'Única'}[t]||t,{diaria:'Diaria',semanal:'Semanal',mensal:'Mensual',anual:'Anual',unica:'Única'}[t]||t,{diaria:'Daily',semanal:'Weekly',mensal:'Monthly',anual:'Yearly',unica:'One-off'}[t]||t);}
+async function zMigrate(){
+  if(window._zMig||localStorage.getItem('zentra-mig-v1'))return;window._zMig=true;
+  try{
+    var m=ls('zentra-metas',[]),d=ls('zentra-div',[]),o=ls('zentra-orc',{});
+    var ex=await Promise.all([api('metas_pessoal','GET',null,'select=id&limit=1'),api('dividas','GET',null,'select=id&limit=1'),api('orcamento','GET',null,'select=id&limit=1')]);
+    if(!ex.every(Array.isArray)){window._zMig=false;return;}
+    if(!ex[0].length&&m.length)await api('metas_pessoal','POST',m.map(function(x){return{titulo:x.t,tipo:x.p||'unica',alvo:1,atual:x.done?1:0,prazo:x.d||null,done:!!x.done};}));
+    if(!ex[1].length&&d.length)await api('dividas','POST',d.map(function(x){return{quem:x.q,val:x.v,cur:x.cur||'BRL',banco:x.ba||null,rec:!!x.rec};}));
+    var ok=Object.keys(o).filter(function(k){return Number(o[k])>0;});
+    if(!ex[2].length&&ok.length)await api('orcamento','POST',ok.map(function(k){return{cat:k,val:Number(o[k])};}));
+    localStorage.setItem('zentra-mig-v1','1');
+  }catch(e){window._zMig=false;}
+}
+async function renderMetas(){
+  await zMigrate();
+  var r=await api('metas_pessoal','GET',null,'select=*&order=created_at');var m=Array.isArray(r)?r:[];
+  var act=m.filter(function(x){return !x.done;}),dn=m.length-act.length;
+  document.getElementById('metas-sum').innerHTML=m.length?'<div class="z-kpis"><div class="z-kpi"><b>'+act.length+'</b><small>'+zL('Em andamento','En curso','In progress')+'</small></div><div class="z-kpi"><b class="z-up">'+dn+'</b><small>'+zL('Concluídas','Completadas','Completed')+'</small></div></div>':'';
+  document.getElementById('metaslist').innerHTML=m.length?m.map(function(x){
+    var al=Math.max(1,Number(x.alvo)||1),at=Number(x.atual)||0,pc=Math.min(100,Math.round(at/al*100)),cor=x.done?'var(--moss)':'var(--gold)';
+    var od=!x.done&&x.prazo&&du(x.prazo)<0;
+    return '<div class="card" style="margin-bottom:8px'+(x.done?';opacity:.75':'')+'"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div style="flex:1"><div class="tx">'+zEsc(x.titulo)+'</div><div class="txm"><span class="badge b3">'+(ZPI[x.tipo]||'')+' '+zPL(x.tipo)+'</span>'+(x.prazo?'<span class="dt"'+(od?' style="color:var(--red)"':'')+'>'+zL('até','hasta','by')+' '+fd(x.prazo)+'</span>':'')+'</div></div><button class="xb" onclick="delMeta(\''+x.id+'\')" title="'+zL('Apagar','Eliminar','Delete')+'">×</button></div>'
+      +'<div class="pbar" style="margin:8px 0 4px"><div class="pfill" style="background:'+cor+';width:'+pc+'%"></div></div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="dt">'+at+' / '+al+' · '+pc+'%'+(x.done?' ✓':'')+'</span><span style="display:flex;gap:6px"><button class="z-xbtn" style="height:30px" onclick="incMeta(\''+x.id+'\','+at+','+al+',1)">+1</button><button class="z-xbtn" style="height:30px" onclick="incMeta(\''+x.id+'\','+at+','+al+',-1)">−1</button></span></div></div>';
+  }).join(''):'<div class="empty">'+zL('Nenhuma meta ainda','Ninguna meta todavía','No goals yet')+'</div>';
+  zPsSummary();
+}
+async function incMeta(id,at,al,d){var n=Math.max(0,at+d);await api('metas_pessoal','PATCH',{atual:n,done:n>=al},'id=eq.'+id);renderMetas();}
+async function delMeta(id){if(!confirm(zL('Apagar meta?','¿Eliminar meta?','Delete goal?')))return;await api('metas_pessoal','DELETE',null,'id=eq.'+id);renderMetas();}
+async function addMeta(){var t=document.getElementById('metainput').value.trim();if(!t)return;var al=Math.max(1,parseInt(document.getElementById('metaalvo').value)||1);
+  await api('metas_pessoal','POST',{titulo:t,tipo:document.getElementById('metatipo').value,alvo:al,atual:0,prazo:document.getElementById('metadue').value||null,done:false});
+  document.getElementById('metainput').value='';document.getElementById('metadue').value='';document.getElementById('metaalvo').value='1';zTogPs('ps-metas',false);renderMetas();}
+function zTogPs(id,force){
+  var sec=document.getElementById(id);if(!sec)return;var ab=sec.querySelector('.ab'),b=sec.querySelector('.z-addbtn');if(!ab||!b)return;
+  var open=force===undefined?ab.style.display==='none':force;
+  ab.style.display=open?'block':'none';b.classList.toggle('open',open);b.textContent=open?'✕ Fechar':b.dataset.lab;
+  if(open){var f=ab.querySelector('input');setTimeout(function(){try{ab.scrollIntoView({block:'nearest',behavior:'smooth'});if(f)f.focus({preventScroll:true});}catch(e){}},60);}
+}
+async function zPsSummary(){
+  var box=document.getElementById('ps-sum');if(!box)return;
+  var R=await Promise.all([api('tasks','GET',null,'cat=in.(pessoal,estudo)&select=done,due'),api('metas_pessoal','GET',null,'select=done')]);
+  var ts=Array.isArray(R[0])?R[0]:[],ms=Array.isArray(R[1])?R[1]:[];
+  var pe=ts.filter(function(t){return !t.done;});
+  var at=pe.filter(function(t){return t.due&&du(t.due)<0;}).length,hj=pe.filter(function(t){return t.due&&du(t.due)===0;}).length,ma=ms.filter(function(m){return !m.done;}).length;
+  var h='<div class="z-kpis" style="grid-template-columns:repeat(4,1fr)">';
+  h+='<div class="z-kpi"><b>'+pe.length+'</b><small>'+zL('Pendentes','Pendientes','Pending')+'</small></div>';
+  h+='<div class="z-kpi"><b class="'+(at?'z-dn':'')+'">'+at+'</b><small>'+zL('Atrasadas','Atrasadas','Overdue')+'</small></div>';
+  h+='<div class="z-kpi"><b>'+hj+'</b><small>'+zL('Hoje','Hoy','Today')+'</small></div>';
+  h+='<div class="z-kpi"><b>'+ma+'</b><small>'+zL('Metas ativas','Metas activas','Active goals')+'</small></div></div>';
+  h+='<div class="z-fsrow"><button class="z-lnk" onclick="psSub(\'metas\')">🎯 '+zL('Metas pessoais','Metas personales','Personal goals')+' →</button><button class="z-xbtn" style="height:30px;white-space:nowrap" onclick="zExport(\'tasks\')">&#128202; Excel</button></div>';
+  box.innerHTML='<div style="margin-bottom:10px">'+h+'</div>';
+}
 
 // HORAS
 function renderHoras(){const h=ls('zentra-horas',[]);const tot=h.reduce((s,x)=>s+x.h,0);document.getElementById('horaslist').innerHTML=h.length?'<div class="card" style="text-align:center;margin-bottom:.75rem"><span style="font-family:Georgia,serif;font-size:28px;color:var(--gold)">'+tot.toFixed(1)+'h</span><div class="dt">total</div></div>'+h.slice().reverse().map((x,i)=>'<div class="hr-row"><div style="flex:1"><div style="font-size:14px;color:var(--cream)">'+x.h+'h — '+x.p+'</div>'+(x.d?'<div class="dt">'+x.d+'</div>':'')+'<div class="dt">'+fd(x.dt)+'</div></div><button class="xb" onclick="delHora('+((h.length-1-i))+')">×</button></div>').join(''):'<div class="empty">Nenhuma hora registrada</div>';}
@@ -1767,7 +1830,7 @@ const ZDICT={
  '+campo':{es:'+campo',en:'+field'},'Ícone':{es:'Icono',en:'Icon'},
  '+ Adicionar área':{es:'+ Añadir área',en:'+ Add area'}
 };
-/*ZADD*/Object.assign(ZDICT,{"Exportar para Excel":{es:"Exportar a Excel",en:"Export to Excel"},"Baixe seus dados em um arquivo .xlsx":{es:"Descarga tus datos en un archivo .xlsx",en:"Download your data as an .xlsx file"},"Tudo":{es:"Todo",en:"Everything"},"Tarefas, finanças e saúde":{es:"Tareas, finanzas y salud",en:"Tasks, finances and health"},"Resumo, contas, gastos, ingressos, investimentos, metas":{es:"Resumen, cuentas, gastos, ingresos, inversiones, metas",en:"Summary, bills, spending, income, investments, goals"},"Trabalho e pessoal":{es:"Trabajo y personal",en:"Work and personal"},"Peso, treinos, alimentação, sono":{es:"Peso, entrenamientos, alimentación, sueño",en:"Weight, workouts, food, sleep"},"Cancelar":{es:"Cancelar",en:"Cancel"},"Ajustes":{es:"Ajustes",en:"Settings"},"+ Tarefa":{es:"+ Tarea",en:"+ Task"},"+ Gasto":{es:"+ Gasto",en:"+ Expense"},"+ Conta":{es:"+ Cuenta",en:"+ Bill"},"+ Ingresso":{es:"+ Ingreso",en:"+ Income"},"Painel":{es:"Panel",en:"Dashboard"},"📊 Painel":{es:"📊 Panel",en:"📊 Dashboard"},"📊 Gráficos":{es:"📊 Gráficos",en:"📊 Charts"},"tarefa(s) em atraso!":{es:"tarea(s) atrasada(s)!",en:"overdue task(s)!"},"gastos importados!":{es:"gastos importados!",en:"expenses imported!"},"Tarefa":{es:"Tarea",en:"Task"},"Categoria":{es:"Categoría",en:"Category"},"Prioridade":{es:"Prioridad",en:"Priority"},"Prazo":{es:"Plazo",en:"Due date"},"Concluída":{es:"Completada",en:"Completed"},"Notas":{es:"Notas",en:"Notes"},"Conta":{es:"Cuenta",en:"Bill"},"Valor":{es:"Valor",en:"Amount"},"Moeda":{es:"Moneda",en:"Currency"},"Vencimento":{es:"Vencimiento",en:"Due date"},"Paga":{es:"Pagada",en:"Paid"},"Banco":{es:"Banco",en:"Bank"},"Forma de pagamento":{es:"Forma de pago",en:"Payment method"},"Data":{es:"Fecha",en:"Date"},"Descrição":{es:"Descripción",en:"Description"},"Pessoa":{es:"Persona",en:"Person"},"Nome":{es:"Nombre",en:"Name"},"Aplicado":{es:"Aplicado",en:"Invested"},"Valor atual":{es:"Valor actual",en:"Current value"},"Meta":{es:"Meta",en:"Goal"},"Alvo":{es:"Objetivo",en:"Target"},"Atual":{es:"Actual",en:"Current"},"Item":{es:"Ítem",en:"Item"},"Quantidade":{es:"Cantidad",en:"Quantity"},"Preço":{es:"Precio",en:"Price"},"Comprado":{es:"Comprado",en:"Bought"},"Tipo":{es:"Tipo",en:"Type"},"Proteína (g)":{es:"Proteína (g)",en:"Protein (g)"},"Alta":{es:"Alta",en:"High"},"Média":{es:"Media",en:"Medium"},"Baixa":{es:"Baja",en:"Low"},"Peso":{es:"Peso",en:"Weight"},"Treino":{es:"Entrenamiento",en:"Workout"},"Alimentação":{es:"Alimentación",en:"Food"},"Sono":{es:"Sueño",en:"Sleep"},"Sem campos = lista simples. Adicione campos abaixo se quiser (ex.: Destino/texto, Custo/número, Data).":{es:"Sin campos = lista simple. Añade campos abajo si quieres (ej.: Destino/texto, Costo/número, Fecha).",en:"No fields = simple list. Add fields below if you want (e.g. Destination/text, Cost/number, Date)."},"Tarefas":{es:"Tareas",en:"Tasks"},"Ingressos":{es:"Ingresos",en:"Income"},"Ingressos vs Gastos (6 meses)":{es:"Ingresos vs Gastos (6 meses)",en:"Income vs Spending (6 months)"},"Balance mensal (BRL)":{es:"Balance mensual (BRL)",en:"Monthly balance (BRL)"},"Balance":{es:"Balance",en:"Balance"},"Boleto":{es:"Boleto",en:"Bank slip"},"Salário":{es:"Salario",en:"Salary"},"Investimentos":{es:"Inversiones",en:"Investments"},"Outros":{es:"Otros",en:"Other"},"+ Adicionar ingresso":{es:"+ Añadir ingreso",en:"+ Add income"},"kcal — meta:":{es:"kcal — meta:",en:"kcal — goal:"},"g prot — meta:":{es:"g prot — meta:",en:"g protein — goal:"},"ml — meta:":{es:"ml — meta:",en:"ml — goal:"},"horas":{es:"horas",en:"hours"},"Média 7 dias:":{es:"Promedio 7 días:",en:"7-day average:"},"+ Add":{es:"+ Añadir",en:"+ Add"},"✏️ atualizar":{es:"✏️ actualizar",en:"✏️ update"},"🏋️ Treino":{es:"🏋️ Entrenamiento",en:"🏋️ Workout"},"Meia-noite":{es:"Medianoche",en:"Midnight"},"Rose":{es:"Rosa",en:"Rose"},"Esmeralda":{es:"Esmeralda",en:"Emerald"},"Lavanda":{es:"Lavanda",en:"Lavender"},"Mercado":{es:"Supermercado",en:"Groceries"},"Transporte":{es:"Transporte",en:"Transport"},"Moradia":{es:"Vivienda",en:"Housing"},"Restaurante":{es:"Restaurante",en:"Restaurant"},"Farmácia":{es:"Farmacia",en:"Pharmacy"},"Lazer":{es:"Ocio",en:"Leisure"},"País / notas (opcional)":{es:"País / notas (opcional)",en:"Country / notes (optional)"},"Horas":{es:"Horas",en:"Hours"},"Qtd":{es:"Cant.",en:"Qty"},"Descrição (ex: Salário)":{es:"Descripción (ej: Salario)",en:"Description (e.g. Salary)"},"Meta de peso (kg)":{es:"Meta de peso (kg)",en:"Weight goal (kg)"},"Minutos":{es:"Minutos",en:"Minutes"},"Proteína g":{es:"Proteína g",en:"Protein g"},"Horas dormidas":{es:"Horas dormidas",en:"Hours slept"},"Outro valor (ml)":{es:"Otro valor (ml)",en:"Other amount (ml)"},"Notas (opcional)":{es:"Notas (opcional)",en:"Notes (optional)"},"Ex: reunião sexta 10h, prioridade alta...":{es:"Ej: reunión el viernes a las 10, prioridad alta...",en:"E.g.: meeting Friday 10am, high priority..."},"✕ Fechar":{es:"✕ Cerrar",en:"✕ Close"},"Exportar Finanças":{es:"Exportar Finanzas",en:"Export Finances"},"Quem deve":{es:"Quién debe",en:"Owed by"},"Recebida":{es:"Cobrada",en:"Received"},"Limite (BRL)":{es:"Límite (BRL)",en:"Limit (BRL)"},"Gasto no mês (BRL)":{es:"Gasto del mes (BRL)",en:"Spent this month (BRL)"},"% usado":{es:"% usado",en:"% used"},"Investim.":{es:"Inversión",en:"Investments"},"Seu nome":{es:"Tu nombre",en:"Your name"},"Meu nome":{es:"Mi nombre",en:"My name"},"Escreva seu nome e toque em Criar conta.":{es:"Escribe tu nombre y toca Crear cuenta.",en:"Enter your name and tap Create account."},"Escreva seu nome.":{es:"Escribe tu nombre.",en:"Enter your name."}});/*ENDZADD*/
+/*ZADD*/Object.assign(ZDICT,{"Exportar para Excel":{es:"Exportar a Excel",en:"Export to Excel"},"Baixe seus dados em um arquivo .xlsx":{es:"Descarga tus datos en un archivo .xlsx",en:"Download your data as an .xlsx file"},"Tudo":{es:"Todo",en:"Everything"},"Tarefas, finanças e saúde":{es:"Tareas, finanzas y salud",en:"Tasks, finances and health"},"Resumo, contas, gastos, ingressos, investimentos, metas":{es:"Resumen, cuentas, gastos, ingresos, inversiones, metas",en:"Summary, bills, spending, income, investments, goals"},"Trabalho e pessoal":{es:"Trabajo y personal",en:"Work and personal"},"Peso, treinos, alimentação, sono":{es:"Peso, entrenamientos, alimentación, sueño",en:"Weight, workouts, food, sleep"},"Cancelar":{es:"Cancelar",en:"Cancel"},"Ajustes":{es:"Ajustes",en:"Settings"},"+ Tarefa":{es:"+ Tarea",en:"+ Task"},"+ Gasto":{es:"+ Gasto",en:"+ Expense"},"+ Conta":{es:"+ Cuenta",en:"+ Bill"},"+ Ingresso":{es:"+ Ingreso",en:"+ Income"},"Painel":{es:"Panel",en:"Dashboard"},"📊 Painel":{es:"📊 Panel",en:"📊 Dashboard"},"📊 Gráficos":{es:"📊 Gráficos",en:"📊 Charts"},"tarefa(s) em atraso!":{es:"tarea(s) atrasada(s)!",en:"overdue task(s)!"},"gastos importados!":{es:"gastos importados!",en:"expenses imported!"},"Tarefa":{es:"Tarea",en:"Task"},"Categoria":{es:"Categoría",en:"Category"},"Prioridade":{es:"Prioridad",en:"Priority"},"Prazo":{es:"Plazo",en:"Due date"},"Concluída":{es:"Completada",en:"Completed"},"Notas":{es:"Notas",en:"Notes"},"Conta":{es:"Cuenta",en:"Bill"},"Valor":{es:"Valor",en:"Amount"},"Moeda":{es:"Moneda",en:"Currency"},"Vencimento":{es:"Vencimiento",en:"Due date"},"Paga":{es:"Pagada",en:"Paid"},"Banco":{es:"Banco",en:"Bank"},"Forma de pagamento":{es:"Forma de pago",en:"Payment method"},"Data":{es:"Fecha",en:"Date"},"Descrição":{es:"Descripción",en:"Description"},"Pessoa":{es:"Persona",en:"Person"},"Nome":{es:"Nombre",en:"Name"},"Aplicado":{es:"Aplicado",en:"Invested"},"Valor atual":{es:"Valor actual",en:"Current value"},"Meta":{es:"Meta",en:"Goal"},"Alvo":{es:"Objetivo",en:"Target"},"Atual":{es:"Actual",en:"Current"},"Item":{es:"Ítem",en:"Item"},"Quantidade":{es:"Cantidad",en:"Quantity"},"Preço":{es:"Precio",en:"Price"},"Comprado":{es:"Comprado",en:"Bought"},"Tipo":{es:"Tipo",en:"Type"},"Proteína (g)":{es:"Proteína (g)",en:"Protein (g)"},"Alta":{es:"Alta",en:"High"},"Média":{es:"Media",en:"Medium"},"Baixa":{es:"Baja",en:"Low"},"Peso":{es:"Peso",en:"Weight"},"Treino":{es:"Entrenamiento",en:"Workout"},"Alimentação":{es:"Alimentación",en:"Food"},"Sono":{es:"Sueño",en:"Sleep"},"Sem campos = lista simples. Adicione campos abaixo se quiser (ex.: Destino/texto, Custo/número, Data).":{es:"Sin campos = lista simple. Añade campos abajo si quieres (ej.: Destino/texto, Costo/número, Fecha).",en:"No fields = simple list. Add fields below if you want (e.g. Destination/text, Cost/number, Date)."},"Tarefas":{es:"Tareas",en:"Tasks"},"Ingressos":{es:"Ingresos",en:"Income"},"Ingressos vs Gastos (6 meses)":{es:"Ingresos vs Gastos (6 meses)",en:"Income vs Spending (6 months)"},"Balance mensal (BRL)":{es:"Balance mensual (BRL)",en:"Monthly balance (BRL)"},"Balance":{es:"Balance",en:"Balance"},"Boleto":{es:"Boleto",en:"Bank slip"},"Salário":{es:"Salario",en:"Salary"},"Investimentos":{es:"Inversiones",en:"Investments"},"Outros":{es:"Otros",en:"Other"},"+ Adicionar ingresso":{es:"+ Añadir ingreso",en:"+ Add income"},"kcal — meta:":{es:"kcal — meta:",en:"kcal — goal:"},"g prot — meta:":{es:"g prot — meta:",en:"g protein — goal:"},"ml — meta:":{es:"ml — meta:",en:"ml — goal:"},"horas":{es:"horas",en:"hours"},"Média 7 dias:":{es:"Promedio 7 días:",en:"7-day average:"},"+ Add":{es:"+ Añadir",en:"+ Add"},"✏️ atualizar":{es:"✏️ actualizar",en:"✏️ update"},"🏋️ Treino":{es:"🏋️ Entrenamiento",en:"🏋️ Workout"},"Meia-noite":{es:"Medianoche",en:"Midnight"},"Rose":{es:"Rosa",en:"Rose"},"Esmeralda":{es:"Esmeralda",en:"Emerald"},"Lavanda":{es:"Lavanda",en:"Lavender"},"Mercado":{es:"Supermercado",en:"Groceries"},"Transporte":{es:"Transporte",en:"Transport"},"Moradia":{es:"Vivienda",en:"Housing"},"Restaurante":{es:"Restaurante",en:"Restaurant"},"Farmácia":{es:"Farmacia",en:"Pharmacy"},"Lazer":{es:"Ocio",en:"Leisure"},"País / notas (opcional)":{es:"País / notas (opcional)",en:"Country / notes (optional)"},"Horas":{es:"Horas",en:"Hours"},"Qtd":{es:"Cant.",en:"Qty"},"Descrição (ex: Salário)":{es:"Descripción (ej: Salario)",en:"Description (e.g. Salary)"},"Meta de peso (kg)":{es:"Meta de peso (kg)",en:"Weight goal (kg)"},"Minutos":{es:"Minutos",en:"Minutes"},"Proteína g":{es:"Proteína g",en:"Protein g"},"Horas dormidas":{es:"Horas dormidas",en:"Hours slept"},"Outro valor (ml)":{es:"Otro valor (ml)",en:"Other amount (ml)"},"Notas (opcional)":{es:"Notas (opcional)",en:"Notes (optional)"},"Ex: reunião sexta 10h, prioridade alta...":{es:"Ej: reunión el viernes a las 10, prioridad alta...",en:"E.g.: meeting Friday 10am, high priority..."},"✕ Fechar":{es:"✕ Cerrar",en:"✕ Close"},"Exportar Finanças":{es:"Exportar Finanzas",en:"Export Finances"},"Quem deve":{es:"Quién debe",en:"Owed by"},"Recebida":{es:"Cobrada",en:"Received"},"Limite (BRL)":{es:"Límite (BRL)",en:"Limit (BRL)"},"Gasto no mês (BRL)":{es:"Gasto del mes (BRL)",en:"Spent this month (BRL)"},"% usado":{es:"% usado",en:"% used"},"Investim.":{es:"Inversión",en:"Investments"},"Seu nome":{es:"Tu nombre",en:"Your name"},"Meu nome":{es:"Mi nombre",en:"My name"},"Escreva seu nome e toque em Criar conta.":{es:"Escribe tu nombre y toca Crear cuenta.",en:"Enter your name and tap Create account."},"Escreva seu nome.":{es:"Escribe tu nombre.",en:"Enter your name."},"Objetivo (quantas vezes)":{es:"Objetivo (cuántas veces)",en:"Target (how many times)"},"+ Adicionar tarefa":{es:"+ Añadir tarea",en:"+ Add task"},"Metas pessoais":{es:"Metas personales",en:"Personal goals"},"A receber (pendente, em BRL)":{es:"Por cobrar (pendiente, en BRL)",en:"To collect (pending, in BRL)"}});/*ENDZADD*/
 var ZNODES=[],ZATTRS=[];var ZSEEN=(window.WeakSet?new WeakSet():null);
 var ZLANG=localStorage.getItem('z-lang')||(function(){var n=(navigator.language||'pt').toLowerCase();return n.indexOf('es')===0?'es':(n.indexOf('en')===0?'en':'pt');})();
 /*ZPAT*/var ZPAT=[[/^(\d+)d atraso$/,["$1d de atraso","$1d overdue"]],[/^Pagas \((\d+)\)$/,["Pagadas ($1)","Paid ($1)"]],[/^(\d+) itens · (.*)$/,["$1 ítems · $2","$1 items · $2"]],[/^aplic\. (.*)$/,["aplic. $1","invested $1"]],[/^até (.*)$/,["hasta $1","by $1"]],[/^(\d+)\/(\d+) esta semana$/,["$1/$2 esta semana","$1/$2 this week"]],[/^(\d+) kcal · (\d+)g prot$/,["$1 kcal · $2g prot","$1 kcal · $2g protein"]],[/^· (\d+)g prot$/,["· $1g prot","· $1g protein"]],[/^(\d+) medicamentos?$/,["$1 medicamento(s)","$1 medication(s)"]],[/^(\d+) copos aprox\.$/,["$1 vasos aprox.","$1 glasses approx."]],[/^⚖️ Peso (.*)$/,["⚖️ Peso $1","⚖️ Weight $1"]],[/^Janeiro de (\d{4})$/,["Enero de $1","January $1"]],[/^Janeiro (\d{4})$/,["Enero $1","January $1"]],[/^total gasto em Janeiro (\d{4})$/,["total gastado en enero $1","total spent in January $1"]],[/^Fevereiro de (\d{4})$/,["Febrero de $1","February $1"]],[/^Fevereiro (\d{4})$/,["Febrero $1","February $1"]],[/^total gasto em Fevereiro (\d{4})$/,["total gastado en febrero $1","total spent in February $1"]],[/^Março de (\d{4})$/,["Marzo de $1","March $1"]],[/^Março (\d{4})$/,["Marzo $1","March $1"]],[/^total gasto em Março (\d{4})$/,["total gastado en marzo $1","total spent in March $1"]],[/^Abril de (\d{4})$/,["Abril de $1","April $1"]],[/^Abril (\d{4})$/,["Abril $1","April $1"]],[/^total gasto em Abril (\d{4})$/,["total gastado en abril $1","total spent in April $1"]],[/^Maio de (\d{4})$/,["Mayo de $1","May $1"]],[/^Maio (\d{4})$/,["Mayo $1","May $1"]],[/^total gasto em Maio (\d{4})$/,["total gastado en mayo $1","total spent in May $1"]],[/^Junho de (\d{4})$/,["Junio de $1","June $1"]],[/^Junho (\d{4})$/,["Junio $1","June $1"]],[/^total gasto em Junho (\d{4})$/,["total gastado en junio $1","total spent in June $1"]],[/^Julho de (\d{4})$/,["Julio de $1","July $1"]],[/^Julho (\d{4})$/,["Julio $1","July $1"]],[/^total gasto em Julho (\d{4})$/,["total gastado en julio $1","total spent in July $1"]],[/^Agosto de (\d{4})$/,["Agosto de $1","August $1"]],[/^Agosto (\d{4})$/,["Agosto $1","August $1"]],[/^total gasto em Agosto (\d{4})$/,["total gastado en agosto $1","total spent in August $1"]],[/^Setembro de (\d{4})$/,["Septiembre de $1","September $1"]],[/^Setembro (\d{4})$/,["Septiembre $1","September $1"]],[/^total gasto em Setembro (\d{4})$/,["total gastado en septiembre $1","total spent in September $1"]],[/^Outubro de (\d{4})$/,["Octubre de $1","October $1"]],[/^Outubro (\d{4})$/,["Octubre $1","October $1"]],[/^total gasto em Outubro (\d{4})$/,["total gastado en octubre $1","total spent in October $1"]],[/^Novembro de (\d{4})$/,["Noviembre de $1","November $1"]],[/^Novembro (\d{4})$/,["Noviembre $1","November $1"]],[/^total gasto em Novembro (\d{4})$/,["total gastado en noviembre $1","total spent in November $1"]],[/^Dezembro de (\d{4})$/,["Diciembre de $1","December $1"]],[/^Dezembro (\d{4})$/,["Diciembre $1","December $1"]],[/^total gasto em Dezembro (\d{4})$/,["total gastado en diciembre $1","total spent in December $1"]]];/*ENDZPAT*/
@@ -1967,6 +2030,7 @@ async function zFinSummary(){
 zInitFin();
 var ZXS=[
  {g:'tasks',t:'tasks',n:['Tarefas','Tareas','Tasks'],c:[['text','Tarefa'],['cat','Categoria'],['prio','Prioridade'],['due','Prazo'],['done','Concluída'],['notes','Notas']]},
+ {g:'tasks',t:'metas_pessoal',n:['Metas pessoais','Metas personales','Personal goals'],c:[['titulo','Meta'],['tipo','Tipo'],['alvo','Objetivo'],['atual','Progresso'],['prazo','Prazo'],['done','Concluída']]},
  {g:'fin',t:'bills',n:['Contas','Cuentas','Bills'],c:[['name','Conta'],['val','Valor'],['cur','Moeda'],['due','Vencimento'],['paid','Paga'],['banco','Banco'],['forma_pagamento','Forma de pagamento']]},
  {g:'fin',t:'gastos',n:['Gastos','Gastos','Spending'],c:[['data','Data'],['descricao','Descrição'],['val','Valor'],['cur','Moeda'],['cat','Categoria'],['banco','Banco'],['pessoa','Pessoa']]},
  {g:'fin',t:'ingresos',n:['Ingressos','Ingresos','Income'],c:[['data','Data'],['desc','Descrição'],['val','Valor'],['cur','Moeda'],['cat','Categoria'],['pessoa','Pessoa']]},
@@ -1983,7 +2047,7 @@ async function zExport(kind){
   var li=ZLANG==='es'?1:(ZLANG==='en'?2:0),yes=zL('Sim','Sí','Yes'),no=zL('Não','No','No');
   var sel=ZXS.filter(function(x){return kind==='all'||x.g===kind;});
   var data={};
-  await Promise.all(sel.concat(kind==='fin'||kind==='all'?[{t:'gastos'},{t:'ingresos'}]:[]).map(async function(x){if(data[x.t])return;var r=await api(x.t,'GET',null,'select=*');data[x.t]=Array.isArray(r)?r:[];}));
+  await Promise.all(sel.concat(kind==='fin'||kind==='all'?[{t:'gastos'},{t:'ingresos'},{t:'dividas'},{t:'orcamento'}]:[]).map(async function(x){if(data[x.t])return;var r=await api(x.t,'GET',null,'select=*');data[x.t]=Array.isArray(r)?r:[];}));
   var wb=XLSX.utils.book_new();
   if(kind==='fin'||kind==='all'){
     var ms={};(data.gastos||[]).forEach(function(g){var m=String(g.data||'').slice(0,7);if(m.length===7){ms[m]=ms[m]||{i:0,g:0};ms[m].g+=zBRL(g.val,g.cur);}});
@@ -2010,11 +2074,11 @@ async function zExport(kind){
     XLSX.utils.book_append_sheet(wb,ws,x.n[li].slice(0,31));
   });
   if(kind==='fin'||kind==='all'){
-    var dv=ls('zentra-div',[]),hq=ZT('Quem deve'),hv=ZT('Valor'),hc=ZT('Moeda'),hb=ZT('Banco'),hr=ZT('Recebida');
-    var drows=dv.map(function(x){var o={};o[hq]=x.q;o[hv]=x.v;o[hc]=x.cur;o[hb]=x.ba||'';o[hr]=x.rec?yes:no;return o;});
+    var dv=data.dividas||[],hq=ZT('Quem deve'),hv=ZT('Valor'),hc=ZT('Moeda'),hb=ZT('Banco'),hr=ZT('Recebida');
+    var drows=dv.map(function(x){var o={};o[hq]=x.quem;o[hv]=Number(x.val);o[hc]=x.cur;o[hb]=x.banco||'';o[hr]=x.rec?yes:no;return o;});
     var wsd=XLSX.utils.json_to_sheet(drows,{header:[hq,hv,hc,hb,hr]});wsd['!cols']=[{wch:20},{wch:12},{wch:10},{wch:14},{wch:12}];
     XLSX.utils.book_append_sheet(wb,wsd,zL('Dívidas','Deudas','Debts'));
-    var orc=ls('zentra-orc',{}),mes0=tm(),spent={};
+    var orc={};(data.orcamento||[]).forEach(function(x){orc[x.cat]=Number(x.val);});var mes0=tm(),spent={};
     (data.gastos||[]).forEach(function(g){if(g.data&&String(g.data).slice(0,7)===mes0)spent[g.cat]=(spent[g.cat]||0)+zBRL(g.val,g.cur);});
     var hk=ZT('Categoria'),hl=ZT('Limite (BRL)'),hs=ZT('Gasto no mês (BRL)'),hp=ZT('% usado');
     var orows=Object.keys(orc).map(function(c){var o={};var sp=Math.round((spent[c]||0)*100)/100;o[hk]=ZT(c);o[hl]=orc[c];o[hs]=sp;o[hp]=orc[c]?Math.round(sp/orc[c]*100):0;return o;});
