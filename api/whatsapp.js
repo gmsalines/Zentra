@@ -22,6 +22,7 @@ const T = {
     billNotFound: (x) => 'Não achei uma conta chamada "' + x + '" em Contas. Criei um lembrete em tarefas.',
     taskNotFound: (x) => 'Não encontrei tarefa com "' + x + '"',
     askEdit: (x) => 'Qual é o texto correto para "' + x + '"?',
+    ingreso: 'Entrada', persona: { pague_por: 'Você pagou por', pago_por_mi: 'Pagou por você:', me_devolvio: 'Te devolveu:', le_devolvi: 'Você devolveu a' },
     corrected: 'Corrigido', removed: 'Removida', items: 'itens', audio: 'áudio', pay: 'Pagar',
     cats: { brinta: 'trabalho', cliente: 'cliente', pessoal: 'pessoal', estudo: 'estudo' },
     langName: 'portugues'
@@ -39,6 +40,7 @@ const T = {
     billNotFound: (x) => 'No encontré una cuenta llamada "' + x + '" en Cuentas. Te creé un recordatorio en tareas.',
     taskNotFound: (x) => 'No encontré ninguna tarea con "' + x + '"',
     askEdit: (x) => '¿Cuál es el texto correcto para "' + x + '"?',
+    ingreso: 'Ingreso', persona: { pague_por: 'Pagaste por', pago_por_mi: 'Pagó por vos:', me_devolvio: 'Te devolvió:', le_devolvi: 'Le devolviste a' },
     corrected: 'Corregido', removed: 'Eliminada', items: 'ítems', audio: 'audio', pay: 'Pagar',
     cats: { brinta: 'trabajo', cliente: 'cliente', pessoal: 'personal', estudo: 'estudio' },
     langName: 'espanhol (rioplatense, usando "vos")'
@@ -136,16 +138,47 @@ async function findBill(uid, findText) {
   const r = await fetch(SUPA + '/rest/v1/bills?user_id=eq.' + uid + '&paid=eq.false&select=id,name,val,cur', { headers: H() });
   return findBest(await r.json(), 'name', findText);
 }
-async function execAction(p, uid, L) {
+async function getGrupos(uid) {
+  try {
+    const r = await fetch(SUPA + '/rest/v1/grupos?user_id=eq.' + uid + '&select=clave,nome,cor', { headers: H() });
+    const rows = r.ok ? await r.json() : [];
+    const base = { pessoal: 'Personal', brinta: 'Trabajo', cliente: 'Clientes', estudo: 'Estudio' };
+    const m = new Map(Object.entries(base).map(([clave, nome]) => [clave, { clave, nome }]));
+    (Array.isArray(rows) ? rows : []).forEach(g => m.set(g.clave, g));
+    return [...m.values()].filter(g => g.cor !== '__oculto');
+  } catch (e) { return []; }
+}
+// Acepta el nombre de un grupo propio de la persona (Al día) o una categoría de las de siempre.
+function catDeGrupo(raw, grupos) {
+  const v = String(raw || '').toLowerCase().trim();
+  const g = (grupos || []).find(x => x.clave.toLowerCase() === v || String(x.nome).toLowerCase() === v);
+  return g ? g.clave : normCat(raw);
+}
+const TIPOS_PERSONA = ['pague_por', 'pago_por_mi', 'me_devolvio', 'le_devolvi'];
+async function execAction(p, uid, L, grupos) {
   const today = new Date().toISOString().slice(0, 10);
   if (p.action === 'add_task') {
-    const cat = normCat(p.cat);
-    await insert('tasks', { text: p.text, cat: cat, prio: p.prio || 'media', due: p.due || null, done: false }, uid);
-    return L.task + ' (' + (L.cats[cat] || cat) + '): ' + p.text;
+    const cat = catDeGrupo(p.cat, grupos);
+    const row = { text: p.text, cat: cat, prio: p.prio || 'media', due: p.due || null, done: false, imp: p.prio === 'alta' };
+    if (/^\d{2}:\d{2}$/.test(p.hora || '')) row.hora = p.hora;
+    if (['dia', 'semana', 'mes'].includes(p.repite)) row.repite = p.repite;
+    await insert('tasks', row, uid);
+    const gn = (grupos || []).find(g => g.clave === cat);
+    return L.task + ' (' + (gn ? gn.nome : (L.cats[cat] || cat)) + '): ' + p.text + (row.hora ? ' ' + row.hora : '');
   }
   if (p.action === 'add_gasto') {
     await insert('gastos', { descricao: p.descricao, val: p.val, cur: p.cur || 'BRL', cat: p.cat || 'Outro', banco: p.banco || null, data: p.data || today }, uid);
     return L.gasto + ': ' + p.descricao + ' ' + p.val + ' ' + (p.cur || 'BRL');
+  }
+  if (p.action === 'add_ingreso') {
+    if (!(Number(p.val) > 0)) return null;
+    await insert('ingresos', { desc: p.desc || 'Ingreso', val: Number(p.val), cur: p.cur || 'BRL', cat: p.cat || 'Otros', data: p.data || today }, uid);
+    return L.ingreso + ': ' + (p.desc || '') + ' ' + p.val + ' ' + (p.cur || 'BRL');
+  }
+  if (p.action === 'add_persona') {
+    if (!p.persona || !(Number(p.val) > 0) || !TIPOS_PERSONA.includes(p.tipo)) return null;
+    await insert('cuentas_personas', { persona: String(p.persona).slice(0, 60), tipo: p.tipo, val: Number(p.val), cur: p.cur || 'BRL', nota: p.nota || null, data: p.data || today }, uid);
+    return L.persona[p.tipo] + ' ' + p.persona + ': ' + p.val + ' ' + (p.cur || 'BRL') + (p.nota ? ' (' + p.nota + ')' : '');
   }
   if (p.action === 'add_treino') {
     const notasParts = [];
@@ -241,10 +274,13 @@ export default async function handler(req, res) {
 
     if (!text) return reply(res, L.noUnderstand);
     const today = new Date().toISOString().slice(0, 10);
+    const grupos = await getGrupos(uid);
     const prompt = `Voce e o assistente do app Zentra, usado por varias pessoas diferentes, cada uma com seu proprio jeito de escrever (em portugues ou espanhol). Hoje: ${today}. Quando o usuario pedir ACOES, responda APENAS com JSON, sem texto extra. Seja flexivel: as pessoas nao vao usar sempre as mesmas palavras dos exemplos abaixo — use bom senso pra entender a intencao, mesmo com erros de digitacao, abreviacoes, portunhol ou frases bem informais. Na duvida entre registrar algo ou nao fazer nada, prefira registrar (como tarefa, se nada mais especifico se encaixar). Mantenha os textos registrados (nome da tarefa, descricao do gasto, item de compra) no idioma original do usuario.
 
 Acoes possiveis:
-- Adicionar tarefa / lembrete: {"action":"add_task","text":"...","cat":"brinta|cliente|pessoal|estudo","prio":"alta|media|baixa","due":"YYYY-MM-DD ou null"}
+- Adicionar tarefa / lembrete: {"action":"add_task","text":"...","cat":"nome de um dos grupos do usuario","prio":"alta|media|baixa","due":"YYYY-MM-DD ou null","hora":"HH:MM ou null","repite":"no|dia|semana|mes"}
+- Entrada de dinheiro (salario, cobro, aluguel recebido, "me pagaron", "recebi", "cobré"): {"action":"add_ingreso","desc":"...","val":1000,"cur":"UYU","cat":"Sueldo|Trabajo extra|Alquiler|Reintegro|Regalo|Otros","data":"YYYY-MM-DD opcional"}
+- Contas com outra pessoa: paguei algo POR outra pessoa e ela me deve ("le pagué el cine a Tere", "paguei a farmacia da minha mae") -> tipo "pague_por"; outra pessoa pagou algo por mim e eu devo ("Juan me pagó el taxi") -> "pago_por_mi"; outra pessoa me devolveu dinheiro ("mamá me devolvió 500") -> "me_devolvio"; eu devolvi dinheiro a outra pessoa -> "le_devolvi": {"action":"add_persona","tipo":"pague_por|pago_por_mi|me_devolvio|le_devolvi","persona":"nome","val":200,"cur":"UYU","nota":"descricao curta opcional","data":"YYYY-MM-DD opcional"}
 - Adicionar gasto/despesa (qualquer moeda: BRL, UYU, USD, ARS, EUR, PYG...; "$" ou "pesos" sem pais = UYU; "R$"/"reais" = BRL; "US$"/"dolares" = USD) — SO para gasto ja feito ("gastei", "gasté", "paguei", "pagué", "compré"): {"action":"add_gasto","descricao":"...","val":50,"cur":"BRL","cat":"Alimentacao","data":"YYYY-MM-DD opcional"}
 - Item de lista de compras (quando a pessoa fala "comprar X", "preciso de X", "falta X", "necesito X" sem ser uma tarefa de trabalho): {"action":"add_compra","nome":"...","qtd":1}
 - Conta A PAGAR, ainda nao paga ("me falta pagar X 2143", "tengo que pagar", "tenho que pagar", "vence dia 10"), COM valor: {"action":"add_conta","name":"...","val":2143,"cur":"UYU","due":"YYYY-MM-DD ou null"}
@@ -254,7 +290,7 @@ Acoes possiveis:
 - Editar tarefa existente: {"action":"edit_task","find":"palavras-chave da tarefa a corrigir","new_text":"texto correto","new_cat":"nova categoria opcional"}
 - Deletar tarefa: {"action":"delete_task","find":"palavras-chave da tarefa"}
 
-REGRAS DE CATEGORIA para tarefa: brinta (qualquer coisa de trabalho/empresa), cliente, pessoal, estudo; na duvida pessoal.
+REGRAS DE GRUPO para tarefa: use exatamente um destes grupos do usuario: ${(grupos.map(g => g.nome).join(', ')) || 'Personal, Trabajo, Clientes, Estudio'}. Trabalho/empresa -> o grupo de trabalho; na duvida o primeiro grupo.
 
 QUANDO USAR edit_task: quando o usuario disser algo como "corrigir", "corregir", "errei", "me equivoqué", "o certo e", "mudar", "cambiar", "editar", "na verdade e", "queria dizer", "era", ou qualquer variacao com o mesmo sentido — significa editar uma tarefa ja existente, NAO criar uma nova.
 
@@ -275,7 +311,7 @@ Usuario: ${text}`;
     if (!actions.length) { const ms = cleaned.match(/\{[\s\S]*?\}/g); if (ms) { ms.forEach(function (m) { try { const o = JSON.parse(m); if (o && o.action) actions.push(o); } catch (e) {} }); } }
     if (actions.length) {
       const results = [];
-      for (const a of actions) { try { const r = await execAction(a, uid, L); if (r) results.push(r); } catch (e) { results.push(L.error + String(e).slice(0, 50)); } }
+      for (const a of actions) { try { const r = await execAction(a, uid, L, grupos); if (r) results.push(r); } catch (e) { results.push(L.error + String(e).slice(0, 50)); } }
       const msg = results.length > 1 ? (results.length + ' ' + L.items + ':\n- ' + results.join('\n- ')) : (results[0] || 'Ok');
       return reply(res, msg + (numMedia > 0 ? '\n(' + L.audio + ': ' + text + ')' : ''));
     }
