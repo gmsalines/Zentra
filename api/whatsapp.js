@@ -17,7 +17,7 @@ const T = {
     langSet: '✅ Pronto! Vou responder em português.',
     noUnderstand: 'Não consegui entender. Manda de novo?',
     error: 'Erro ao processar: ',
-    task: 'Tarefa', gasto: 'Gasto', treino: 'Treino registrado', peso: 'Peso', compra: 'Lista de compras',
+    task: 'Tarefa', gasto: 'Gasto', treino: 'Treino registrado', peso: 'Peso', sono: 'Sono', compra: 'Lista de compras',
     billNew: 'Conta a pagar', billPaid: 'Conta paga', askBill: 'Qual conta você quer pagar?',
     billNotFound: (x) => 'Não achei uma conta chamada "' + x + '" em Contas. Criei um lembrete em tarefas.',
     taskNotFound: (x) => 'Não encontrei tarefa com "' + x + '"',
@@ -35,7 +35,7 @@ const T = {
     langSet: '✅ ¡Listo! Te voy a responder en español.',
     noUnderstand: 'No te entendí. ¿Me lo mandás de nuevo?',
     error: 'Error al procesar: ',
-    task: 'Tarea', gasto: 'Gasto', treino: 'Entrenamiento registrado', peso: 'Peso', compra: 'Lista de compras',
+    task: 'Tarea', gasto: 'Gasto', treino: 'Entrenamiento registrado', peso: 'Peso', sono: 'Sueño', compra: 'Lista de compras',
     billNew: 'Cuenta por pagar', billPaid: 'Cuenta pagada', askBill: '¿Qué cuenta querés pagar?',
     billNotFound: (x) => 'No encontré una cuenta llamada "' + x + '" en Cuentas. Te creé un recordatorio en tareas.',
     taskNotFound: (x) => 'No encontré ninguna tarea con "' + x + '"',
@@ -138,6 +138,15 @@ async function findBill(uid, findText) {
   const r = await fetch(SUPA + '/rest/v1/bills?user_id=eq.' + uid + '&paid=eq.false&select=id,name,val,cur', { headers: H() });
   return findBest(await r.json(), 'name', findText);
 }
+// Tarjetas y cuentas que cada persona cargó en Finanzas (en su perfil).
+async function getMedios(uid) {
+  try {
+    const r = await fetch(SUPA + '/auth/v1/admin/users/' + uid, { headers: H() });
+    const u = r.ok ? await r.json() : {};
+    const m = u && u.user_metadata && u.user_metadata.aldia && u.user_metadata.aldia.medios;
+    return Array.isArray(m) ? m.map(x => String(x.nome || '')).filter(Boolean) : [];
+  } catch (e) { return []; }
+}
 async function getGrupos(uid) {
   try {
     const r = await fetch(SUPA + '/rest/v1/grupos?user_id=eq.' + uid + '&select=clave,nome,cor', { headers: H() });
@@ -190,6 +199,12 @@ async function execAction(p, uid, L, grupos) {
   if (p.action === 'add_peso') {
     await insert('registros', { tipo: 'peso', valor: String(p.valor), data: p.data || today }, uid);
     return L.peso + ': ' + p.valor + ' kg';
+  }
+  if (p.action === 'add_sono') {
+    const h = Number(String(p.horas).replace(',', '.'));
+    if (!(h > 0 && h < 24)) return null;
+    await insert('registros', { tipo: 'sono', valor: String(h), data: p.data || today }, uid);
+    return L.sono + ': ' + h + ' h';
   }
   if (p.action === 'add_compra') {
     if (!p.nome) return null;
@@ -274,19 +289,20 @@ export default async function handler(req, res) {
 
     if (!text) return reply(res, L.noUnderstand);
     const today = new Date().toISOString().slice(0, 10);
-    const grupos = await getGrupos(uid);
+    const [grupos, medios] = await Promise.all([getGrupos(uid), getMedios(uid)]);
     const prompt = `Voce e o assistente do app Zentra, usado por varias pessoas diferentes, cada uma com seu proprio jeito de escrever (em portugues ou espanhol). Hoje: ${today}. Quando o usuario pedir ACOES, responda APENAS com JSON, sem texto extra. Seja flexivel: as pessoas nao vao usar sempre as mesmas palavras dos exemplos abaixo — use bom senso pra entender a intencao, mesmo com erros de digitacao, abreviacoes, portunhol ou frases bem informais. Na duvida entre registrar algo ou nao fazer nada, prefira registrar (como tarefa, se nada mais especifico se encaixar). Mantenha os textos registrados (nome da tarefa, descricao do gasto, item de compra) no idioma original do usuario.
 
 Acoes possiveis:
 - Adicionar tarefa / lembrete: {"action":"add_task","text":"...","cat":"nome de um dos grupos do usuario","prio":"alta|media|baixa","due":"YYYY-MM-DD ou null","hora":"HH:MM ou null","repite":"no|dia|semana|mes"}
 - Entrada de dinheiro (salario, cobro, aluguel recebido, "me pagaron", "recebi", "cobré"): {"action":"add_ingreso","desc":"...","val":1000,"cur":"UYU","cat":"Sueldo|Trabajo extra|Alquiler|Reintegro|Regalo|Otros","data":"YYYY-MM-DD opcional"}
 - Contas com outra pessoa: paguei algo POR outra pessoa e ela me deve ("le pagué el cine a Tere", "paguei a farmacia da minha mae") -> tipo "pague_por"; outra pessoa pagou algo por mim e eu devo ("Juan me pagó el taxi") -> "pago_por_mi"; outra pessoa me devolveu dinheiro ("mamá me devolvió 500") -> "me_devolvio"; eu devolvi dinheiro a outra pessoa -> "le_devolvi": {"action":"add_persona","tipo":"pague_por|pago_por_mi|me_devolvio|le_devolvi","persona":"nome","val":200,"cur":"UYU","nota":"descricao curta opcional","data":"YYYY-MM-DD opcional"}
-- Adicionar gasto/despesa (qualquer moeda: BRL, UYU, USD, ARS, EUR, PYG...; "$" ou "pesos" sem pais = UYU; "R$"/"reais" = BRL; "US$"/"dolares" = USD) — SO para gasto ja feito ("gastei", "gasté", "paguei", "pagué", "compré"): {"action":"add_gasto","descricao":"...","val":50,"cur":"BRL","cat":"Alimentacao","data":"YYYY-MM-DD opcional"}
+- Adicionar gasto/despesa (qualquer moeda: BRL, UYU, USD, ARS, EUR, PYG...; "$" ou "pesos" sem pais = UYU; "R$"/"reais" = BRL; "US$"/"dolares" = USD) — SO para gasto ja feito ("gastei", "gasté", "paguei", "pagué", "compré"): {"action":"add_gasto","descricao":"...","val":50,"cur":"BRL","cat":"Alimentacao","banco":"cartao ou conta usada, so se a pessoa disser (use um destes nomes: ${medios.join(', ') || 'nenhum cadastrado'}), senao null","data":"YYYY-MM-DD opcional"}
 - Item de lista de compras (quando a pessoa fala "comprar X", "preciso de X", "falta X", "necesito X" sem ser uma tarefa de trabalho): {"action":"add_compra","nome":"...","qtd":1}
 - Conta A PAGAR, ainda nao paga ("me falta pagar X 2143", "tengo que pagar", "tenho que pagar", "vence dia 10"), COM valor: {"action":"add_conta","name":"...","val":2143,"cur":"UYU","due":"YYYY-MM-DD ou null"}
 - Marcar como paga uma conta ja cadastrada em Contas (quando a pessoa diz que JA pagou uma conta existente: "paguei a luz", "pagué UTE", ou "pagar X" sem valor): {"action":"pay_bill","find":"nome da conta"}
 - Treino/exercicio (aceita data e calorias se a pessoa mencionar; se nao disser a data, hoje): {"action":"add_treino","tipo":"musculacao|cardio|corrida|...","min":60,"cal":300,"data":"YYYY-MM-DD"}
 - Peso: {"action":"add_peso","valor":"65.0","data":"YYYY-MM-DD opcional"}
+- Horas de sono ("dormi 7 horas", "dormí 6h"): {"action":"add_sono","horas":7,"data":"YYYY-MM-DD opcional"}
 - Editar tarefa existente: {"action":"edit_task","find":"palavras-chave da tarefa a corrigir","new_text":"texto correto","new_cat":"nova categoria opcional"}
 - Deletar tarefa: {"action":"delete_task","find":"palavras-chave da tarefa"}
 
