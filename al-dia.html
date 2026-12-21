@@ -837,7 +837,7 @@ addEventListener('focus',()=>{if(TOK&&Date.now()-(cargar.ult||0)>60000){cargar.u
 let creando=false;
 $('lNew').onclick=()=>{creando=!creando;$('lNom').hidden=!creando;$('lGo').textContent=creando?'Crear cuenta':'Entrar';$('lNew').textContent=creando?'Ya tengo cuenta':'Crear cuenta nueva';$('lPass').autocomplete=creando?'new-password':'current-password'};
 $('lOlv').onclick=async()=>{const email=$('lMail').value.trim();if(!email.includes('@')){$('lErr').textContent='Escribe tu email primero.';return}
-  try{await fetch(SUPA_URL+'/auth/v1/recover',{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({email})});$('lErr').textContent='Te mandé un email para cambiar la contraseña.'}catch(e){$('lErr').textContent='No se pudo conectar.'}};
+  try{await fetch(SUPA_URL+'/auth/v1/recover',{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,options:{redirect_to:location.origin+'/index.html'}})});$('lErr').textContent='Te mandé un email para cambiar la contraseña.'}catch(e){$('lErr').textContent='No se pudo conectar.'}};
 $('lf').addEventListener('submit',async e=>{
   e.preventDefault();const email=$('lMail').value.trim(),pass=$('lPass').value,err=$('lErr');
   if(!email.includes('@')){err.textContent='Escribe un email válido.';return}
@@ -859,7 +859,10 @@ function arrancar(){
   render();cargar.ult=Date.now();cargar();
   if(fx.pedida!==hoy())traerFx(false);
 }
-(async()=>{render();if(await refrescar()){arrancar()}else{$('login').hidden=false}})();
+(async()=>{
+  // Los enlaces de los emails (cambiar contraseña, confirmar cuenta) los atiende la pantalla de siempre.
+  if(/access_token=|type=recovery|error_description=/.test(location.hash)){location.replace('/index.html'+location.hash);return}
+  render();if(await refrescar()){arrancar()}else{$('login').hidden=false}})();
 }
 </script>
 </body>
