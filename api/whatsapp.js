@@ -22,6 +22,7 @@ const T = {
     billNotFound: (x) => 'Não achei uma conta chamada "' + x + '" em Contas. Criei um lembrete em tarefas.',
     taskNotFound: (x) => 'Não encontrei tarefa com "' + x + '"',
     askEdit: (x) => 'Qual é o texto correto para "' + x + '"?',
+    hac: { nac: 'Nascimento', compra: 'Compra', venta: 'Venda', muerte: 'Morte', sanidad: 'Vacina/remédio', pesada: 'Pesagem', recuento: 'Contagem', cambio: 'Mudança de categoria' }, kgProm: 'kg em média', proxDose: 'próxima dose',
     ingreso: 'Entrada', persona: { pague_por: 'Você pagou por', pago_por_mi: 'Pagou por você:', me_devolvio: 'Te devolveu:', le_devolvi: 'Você devolveu a' },
     corrected: 'Corrigido', removed: 'Removida', items: 'itens', audio: 'áudio', pay: 'Pagar',
     cats: { brinta: 'trabalho', cliente: 'cliente', pessoal: 'pessoal', estudo: 'estudo' },
@@ -40,6 +41,7 @@ const T = {
     billNotFound: (x) => 'No encontré una cuenta llamada "' + x + '" en Cuentas. Te creé un recordatorio en tareas.',
     taskNotFound: (x) => 'No encontré ninguna tarea con "' + x + '"',
     askEdit: (x) => '¿Cuál es el texto correcto para "' + x + '"?',
+    hac: { nac: 'Nacimiento', compra: 'Compra', venta: 'Venta', muerte: 'Muerte', sanidad: 'Vacuna/remedio', pesada: 'Pesada', recuento: 'Recuento', cambio: 'Cambio de categoría' }, kgProm: 'kg promedio', proxDose: 'próxima dosis',
     ingreso: 'Ingreso', persona: { pague_por: 'Pagaste por', pago_por_mi: 'Pagó por vos:', me_devolvio: 'Te devolvió:', le_devolvi: 'Le devolviste a' },
     corrected: 'Corregido', removed: 'Eliminada', items: 'ítems', audio: 'audio', pay: 'Pagar',
     cats: { brinta: 'trabajo', cliente: 'cliente', pessoal: 'personal', estudo: 'estudio' },
@@ -139,13 +141,33 @@ async function findBill(uid, findText) {
   return findBest(await r.json(), 'name', findText);
 }
 // Tarjetas y cuentas que cada persona cargó en Finanzas (en su perfil).
-async function getMedios(uid) {
+async function getPerfil(uid) {
   try {
     const r = await fetch(SUPA + '/auth/v1/admin/users/' + uid, { headers: H() });
     const u = r.ok ? await r.json() : {};
-    const m = u && u.user_metadata && u.user_metadata.aldia && u.user_metadata.aldia.medios;
-    return Array.isArray(m) ? m.map(x => String(x.nome || '')).filter(Boolean) : [];
-  } catch (e) { return []; }
+    const a = (u && u.user_metadata && u.user_metadata.aldia) || {};
+    return {
+      medios: Array.isArray(a.medios) ? a.medios.map(x => String(x.nome || '')).filter(Boolean) : [],
+      anim: Array.isArray(a.anim) && a.anim.length ? a.anim.map(String) : null
+    };
+  } catch (e) { return { medios: [], anim: null }; }
+}
+const ANIM_BASE = { es: ['Vacas', 'Vaquillonas', 'Terneros', 'Terneras', 'Novillos', 'Toros'], pt: ['Vacas', 'Novilhas', 'Bezerros', 'Bezerras', 'Novilhos', 'Touros'] };
+const TIPOS_HAC = ['nac', 'compra', 'venta', 'muerte', 'sanidad', 'pesada', 'recuento', 'cambio'];
+async function insertRet(table, row, uid) {
+  row.user_id = uid;
+  const r = await fetch(SUPA + '/rest/v1/' + table, { method: 'POST', headers: Object.assign(H(), { Prefer: 'return=representation' }), body: JSON.stringify(row) });
+  if (!r.ok) { const t = await r.text(); throw new Error('DB ' + r.status + ': ' + t.slice(0, 120)); }
+  const j = await r.json(); return Array.isArray(j) ? j[0] : j;
+}
+// Ganado: elige la categoría de la persona que más se parece a lo que dijo.
+function catAnimal(raw, anim) {
+  const v = String(raw || '').toLowerCase().trim();
+  if (!v) return null;
+  const exact = anim.find(c => c.toLowerCase() === v);
+  if (exact) return exact;
+  const part = anim.find(c => c.toLowerCase().startsWith(v.slice(0, 5)) || v.startsWith(c.toLowerCase().slice(0, 5)));
+  return part || String(raw).trim().slice(0, 40);
 }
 async function getGrupos(uid) {
   try {
@@ -164,7 +186,7 @@ function catDeGrupo(raw, grupos) {
   return g ? g.clave : normCat(raw);
 }
 const TIPOS_PERSONA = ['pague_por', 'pago_por_mi', 'me_devolvio', 'le_devolvi'];
-async function execAction(p, uid, L, grupos) {
+async function execAction(p, uid, L, grupos, anim) {
   const today = new Date().toISOString().slice(0, 10);
   if (p.action === 'add_task') {
     const cat = catDeGrupo(p.cat, grupos);
@@ -188,6 +210,33 @@ async function execAction(p, uid, L, grupos) {
     if (!p.persona || !(Number(p.val) > 0) || !TIPOS_PERSONA.includes(p.tipo)) return null;
     await insert('cuentas_personas', { persona: String(p.persona).slice(0, 60), tipo: p.tipo, val: Number(p.val), cur: p.cur || 'BRL', nota: p.nota || null, data: p.data || today }, uid);
     return L.persona[p.tipo] + ' ' + p.persona + ': ' + p.val + ' ' + (p.cur || 'BRL') + (p.nota ? ' (' + p.nota + ')' : '');
+  }
+  if (p.action === 'add_hacienda') {
+    const tipo = String(p.tipo || '');
+    const cant = Math.round(Number(p.cant));
+    if (!TIPOS_HAC.includes(tipo) || !(cant >= 0) || (tipo !== 'recuento' && !(cant > 0))) return null;
+    const cat = catAnimal(p.cat, anim || ANIM_BASE.es);
+    if (!cat) return null;
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(p.data || '') ? p.data : today;
+    const row = { tipo, cat, cant, fecha: data, nota: p.nota ? String(p.nota).slice(0, 200) : null };
+    if (tipo === 'cambio') { const c2 = catAnimal(p.cat2, anim || ANIM_BASE.es); if (!c2 || c2 === cat) return null; row.cat2 = c2; }
+    if (tipo === 'muerte' && p.causa) row.causa = String(p.causa).slice(0, 40);
+    if (tipo === 'sanidad') { row.prod = String(p.prod || '').slice(0, 80) || null; if (/^\d{4}-\d{2}-\d{2}$/.test(p.prox || '')) row.prox = p.prox; }
+    if (tipo === 'pesada') { const kp = Number(p.kg_prom); if (!(kp > 0)) return null; row.kg_prom = kp; }
+    if (tipo === 'venta' || tipo === 'compra') { if (p.persona) row.persona = String(p.persona).slice(0, 60); if (Number(p.kg) > 0) row.kg = Number(p.kg); }
+    const total = Number(p.total);
+    if (total > 0 && ['venta', 'compra', 'sanidad'].includes(tipo)) {
+      row.total = total; row.cur = p.cur || 'USD';
+      const desc = tipo === 'sanidad' ? (row.prod || L.hac.sanidad) + ' (' + cat + ')' : L.hac[tipo] + ' ' + cant + ' ' + cat + (row.persona ? ', ' + row.persona : '');
+      if (tipo === 'venta') { const g = await insertRet('ingresos', { desc, val: total, cur: row.cur, cat: L === T.pt ? 'Venda de gado' : 'Venta de ganado', data }, uid); row.ingreso_id = g && g.id || null; }
+      else { const g = await insertRet('gastos', { descricao: desc, val: total, cur: row.cur, cat: tipo === 'compra' ? (L === T.pt ? 'Gado' : 'Hacienda') : (L === T.pt ? 'Veterinária' : 'Veterinaria'), data }, uid); row.gasto_id = g && g.id || null; }
+    }
+    await insert('hacienda', row, uid);
+    let msg = L.hac[tipo] + ': ' + (tipo === 'cambio' ? cant + ' ' + cat + ' → ' + row.cat2 : tipo === 'pesada' ? cant + ' ' + cat + ', ' + row.kg_prom + ' ' + L.kgProm : cant + ' ' + cat);
+    if (row.prod) msg += ' (' + row.prod + ')';
+    if (row.total) msg += ' ' + row.total + ' ' + row.cur;
+    if (row.prox) msg += ', ' + L.proxDose + ' ' + row.prox;
+    return msg;
   }
   if (p.action === 'add_treino') {
     const notasParts = [];
@@ -289,7 +338,8 @@ export default async function handler(req, res) {
 
     if (!text) return reply(res, L.noUnderstand);
     const today = new Date().toISOString().slice(0, 10);
-    const [grupos, medios] = await Promise.all([getGrupos(uid), getMedios(uid)]);
+    const [grupos, perfil] = await Promise.all([getGrupos(uid), getPerfil(uid)]);
+    const medios = perfil.medios, anim = perfil.anim || ANIM_BASE[lang];
     const prompt = `Voce e o assistente do app Zentra, usado por varias pessoas diferentes, cada uma com seu proprio jeito de escrever (em portugues ou espanhol). Hoje: ${today}. Quando o usuario pedir ACOES, responda APENAS com JSON, sem texto extra. Seja flexivel: as pessoas nao vao usar sempre as mesmas palavras dos exemplos abaixo — use bom senso pra entender a intencao, mesmo com erros de digitacao, abreviacoes, portunhol ou frases bem informais. Na duvida entre registrar algo ou nao fazer nada, prefira registrar (como tarefa, se nada mais especifico se encaixar). Mantenha os textos registrados (nome da tarefa, descricao do gasto, item de compra) no idioma original do usuario.
 
 Acoes possiveis:
@@ -303,6 +353,7 @@ Acoes possiveis:
 - Treino/exercicio (aceita data e calorias se a pessoa mencionar; se nao disser a data, hoje): {"action":"add_treino","tipo":"musculacao|cardio|corrida|...","min":60,"cal":300,"data":"YYYY-MM-DD"}
 - Peso: {"action":"add_peso","valor":"65.0","data":"YYYY-MM-DD opcional"}
 - Horas de sono ("dormi 7 horas", "dormí 6h"): {"action":"add_sono","horas":7,"data":"YYYY-MM-DD opcional"}
+- GADO / GANADO (campo, animais): nascimento ("nacieron 3 terneros", "nasceram 2 bezerras") -> tipo "nac"; compra de animais -> "compra"; venda de animais ("vendí 12 novillos a 2,05 el kilo, 4680 kg") -> "venta"; morte ("se murió una vaca") -> "muerte"; vacina ou remedio dado aos animais ("vacuné 85 vacas contra aftosa") -> "sanidad"; pesagem ("pesé los novillos, 350 kilos promedio") -> "pesada"; contagem do rebanho ("conté 85 vacas") -> "recuento"; mudanca de categoria ("10 terneras pasan a vaquillonas") -> "cambio". Categorias de animais do usuario: ${anim.join(', ')}. Use uma delas em "cat" (e "cat2" no cambio): {"action":"add_hacienda","tipo":"nac|compra|venta|muerte|sanidad|pesada|recuento|cambio","cat":"categoria","cat2":"so em cambio","cant":12,"kg":4680,"kg_prom":350,"total":9594,"cur":"USD","persona":"comprador ou vendedor","prod":"vacina ou remedio","prox":"YYYY-MM-DD da proxima dose ou null","causa":"so em muerte","nota":"opcional","data":"YYYY-MM-DD opcional"}. Em venda/compra, "total" = valor total da operacao: se a pessoa der preco por kilo e kilos, multiplique; preco por cabeca vezes quantidade. Gado em Uruguai costuma ser em USD. Venda/compra/vacina de animais vai SEMPRE em add_hacienda, nunca em add_gasto ou add_ingreso (o app ja anota em Financas).
 - Editar tarefa existente: {"action":"edit_task","find":"palavras-chave da tarefa a corrigir","new_text":"texto correto","new_cat":"nova categoria opcional"}
 - Deletar tarefa: {"action":"delete_task","find":"palavras-chave da tarefa"}
 
@@ -327,7 +378,7 @@ Usuario: ${text}`;
     if (!actions.length) { const ms = cleaned.match(/\{[\s\S]*?\}/g); if (ms) { ms.forEach(function (m) { try { const o = JSON.parse(m); if (o && o.action) actions.push(o); } catch (e) {} }); } }
     if (actions.length) {
       const results = [];
-      for (const a of actions) { try { const r = await execAction(a, uid, L, grupos); if (r) results.push(r); } catch (e) { results.push(L.error + String(e).slice(0, 50)); } }
+      for (const a of actions) { try { const r = await execAction(a, uid, L, grupos, anim); if (r) results.push(r); } catch (e) { results.push(L.error + String(e).slice(0, 50)); } }
       const msg = results.length > 1 ? (results.length + ' ' + L.items + ':\n- ' + results.join('\n- ')) : (results[0] || 'Ok');
       return reply(res, msg + (numMedia > 0 ? '\n(' + L.audio + ': ' + text + ')' : ''));
     }

@@ -34,7 +34,7 @@ textarea{resize:vertical;min-height:52px}
 .gear{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sf);border:1px solid var(--line)}
 svg.i,.gear svg,nav svg,.act svg,.mic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--sf);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
-nav div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;max-width:620px}
+nav div{display:grid;grid-template-columns:repeat(var(--nb,4),minmax(0,1fr));gap:4px;width:100%;max-width:620px}
 nav button{background:none;min-height:56px;font-size:12.5px;font-weight:500;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px}
 nav button[aria-current=page]{color:var(--brand);font-weight:600}
 .card{background:var(--sf);border-radius:18px;padding:16px 18px;margin-bottom:22px}
@@ -168,6 +168,21 @@ dialog::backdrop{background:rgba(15,20,35,.45)}
 svg.linea{width:100%;height:110px;display:block}
 .ejes{display:flex;justify-content:space-between;color:var(--mut);font-size:12.5px;margin-top:4px}
 #login .seg button{min-height:38px}
+/* ganado */
+:root{--campo:#2f7d4f}
+@media(prefers-color-scheme:dark){:root{--campo:#5fbf86}}
+.a5 .ic{color:var(--campo)}.a6 .ic{color:var(--neg)}
+.rodeo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rc{background:var(--sf);border-radius:14px;padding:12px 12px 10px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between}
+.rc b{font-size:24px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.rc span{font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:12px;align-items:flex-start;font-size:15px;background:var(--sf2);border-radius:12px;padding:12px 14px}
+.chk input{width:22px;height:22px;min-height:22px;flex:none;accent-color:var(--brand);margin:1px 0 0}
+.calc{font-size:14px;color:var(--mut);margin:6px 2px 0}
+.col .v{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.col .b.g{background:var(--campo);width:min(26px,60%)}
+#v-campo .mico,#hoyGan .mico{color:var(--campo)}
+@media(max-width:380px){.rodeo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -217,6 +232,7 @@ svg.linea{width:100%;height:110px;display:block}
       </div>
       <div id="hDeu" style="margin-top:12px"></div>
     </div>
+    <div class="card" id="hoyGan" hidden><div class="hd"><h2 data-t>Próximas vacunas y tratamientos</h2><button class="small" data-v="campo" data-t>Ganado</button></div><div id="hoyProx"></div></div>
     <h2 class="sec" data-t>Gastos de los últimos 7 días</h2>
     <div class="card"><div class="cols7" id="semana" role="list"></div><p class="chartnote" id="semNota"></p></div>
   </section>
@@ -276,6 +292,32 @@ svg.linea{width:100%;height:110px;display:block}
     </div>
   </section>
 
+  <!-- GANADO -->
+  <section id="v-campo" hidden>
+    <div class="hd"><button class="small" id="gVolver" data-t>‹ Volver</button><span></span><button class="small" id="gBarra">Poner en la barra de abajo</button></div>
+    <div class="hero">
+      <div class="lab" data-t>Cabezas en el campo</div>
+      <div class="big" id="cCab">…</div>
+      <div class="rodeo" id="rodeo"></div>
+      <button class="small" id="gCats" style="margin-top:10px" data-t>Cambiar categorías</button>
+    </div>
+    <div class="acts">
+      <button class="act a5" data-h="nac"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4 0-7-3-7-7 0-5 7-11 7-11s7 6 7 11c0 4-3 7-7 7z"/></svg></span><span class="tl">Nacimiento</span></button>
+      <button class="act a2" data-h="compra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="tl">Compra</span></button>
+      <button class="act a1" data-h="venta"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="tl">Venta</span></button>
+      <button class="act a6" data-h="muerte"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><circle cx="12" cy="12" r="9"/></svg></span><span class="tl">Muerte</span></button>
+      <button class="act a3" data-h="sanidad"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2l4 4M17 7l3-3M19 9l-8.7 8.7a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5M9 11l4 4M5 19l-3 3M14 4l6 6"/></svg></span><span class="tl">Vacuna o remedio</span></button>
+      <button class="act a4" data-h="pesada"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l2 13H4L6 7zM9 7a3 3 0 0 1 6 0"/></svg></span><span class="tl">Pesada</span></button>
+      <button class="act a3" data-h="cambio"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg></span><span class="tl">Cambio de categoría</span></button>
+      <button class="act a4" data-h="recuento"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span class="tl">Recuento</span></button>
+    </div>
+    <div class="card"><h2 data-t>Próximas vacunas y tratamientos</h2><div id="cProx"></div></div>
+    <h2 class="sec" data-t>Peso promedio</h2>
+    <div class="card"><div class="chips" id="gPesoCats" style="margin-bottom:14px"></div><div class="cols6" id="gPeso" role="list"></div><p class="calc" id="gPesoNota"></p></div>
+    <div class="card"><h2 id="gAnio"></h2><div id="gCv"></div></div>
+    <div class="card"><h2 data-t>Movimientos del ganado</h2><div id="gHist"></div></div>
+  </section>
+
   <!-- MÁS -->
   <section id="v-mas" hidden>
     <div id="masInicio">
@@ -308,6 +350,7 @@ svg.linea{width:100%;height:110px;display:block}
   <button data-v="hoy" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span data-t>Hoy</span></button>
   <button data-v="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span data-t>Agenda</span></button>
   <button data-v="fin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20M16 15h2"/></svg><span data-t>Finanzas</span></button>
+  <button data-v="campo" id="navCampo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg><span data-t>Ganado</span></button>
   <button data-v="mas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-t>Más</span></button>
 </div></nav>
 
@@ -366,7 +409,26 @@ const PT={
 'Escribe tu email primero.':'Escreva seu email primeiro.','Te mandé un email para cambiar la contraseña.':'Enviei um email para mudar a senha.','No se pudo conectar.':'Não foi possível conectar.','Escribe un email válido.':'Escreva um email válido.','La contraseña necesita 6 caracteres o más.':'A senha precisa de 6 caracteres ou mais.',
 'Creando la cuenta…':'Criando a conta…','Entrando…':'Entrando…','Escribe tu nombre.':'Escreva seu nome.','Cuenta creada. Revisa tu email para confirmarla y después entra.':'Conta criada. Confira seu email para confirmar e depois entre.','No se pudo crear la cuenta. ¿Ese email ya existe?':'Não foi possível criar a conta. Esse email já existe?','Email o contraseña incorrectos.':'Email ou senha incorretos.',
 'Hola':'Olá','Agregar':'Adicionar','Borrar ':'Apagar ','Hecho. La próxima queda para':'Feito. A próxima fica para','Anoté':'Anotei','movimientos':'movimentos','Encontré':'Encontrei','En total':'No total','esta semana.':'nesta semana.','Recordatorio':'Lembrete','a las':'às','para':'para','a':'a',
-'Hola {n}, te paso la cuenta:':'Oi {n}, te passo a conta:','Escribe un nombre.':'Escreva um nome.','pendiente':'pendente','esta semana':'nesta semana','registros esta semana':'registros nesta semana','Comida':'Comida','Musculación':'Musculação','Cardio':'Cardio','Correr':'Corrida','Caminata':'Caminhada','me debes':'você me deve','te debo':'eu te devo','y':'e'
+'Hola {n}, te paso la cuenta:':'Oi {n}, te passo a conta:','Escribe un nombre.':'Escreva um nome.','pendiente':'pendente','esta semana':'nesta semana','registros esta semana':'registros nesta semana','Comida':'Comida','Musculación':'Musculação','Cardio':'Cardio','Correr':'Corrida','Caminata':'Caminhada','me debes':'você me deve','te debo':'eu te devo','y':'e',
+'Ganado':'Gado','Cabezas en el campo':'Cabeças no campo','Cambiar categorías':'Mudar categorias','Poner en la barra de abajo':'Colocar na barra de baixo','Quitar de la barra de abajo':'Tirar da barra de baixo',
+'Nacimiento':'Nascimento','Compra':'Compra','Venta':'Venda','Muerte':'Morte','Vacuna o remedio':'Vacina ou remédio','Pesada':'Pesagem','Cambio de categoría':'Mudança de categoria','Recuento':'Contagem',
+'Próximas vacunas y tratamientos':'Próximas vacinas e tratamentos','Peso promedio':'Peso médio','Movimientos del ganado':'Movimentos do gado','Compras y ventas de':'Compras e vendas de','Vendiste':'Você vendeu','Compraste':'Você comprou','cabezas':'cabeças',
+'Este año todavía no anotaste compras ni ventas.':'Este ano você ainda não anotou compras nem vendas.','Empieza con uno de los botones de arriba. Si ya tienes animales, usa "Recuento" para anotar cuántos hay de cada categoría.':'Comece com um dos botões acima. Se já tem animais, use "Contagem" para anotar quantos há de cada categoria.',
+'No hay vacunas ni tratamientos pendientes. Cuando anotes uno con "próxima dosis", aparece acá.':'Não há vacinas nem tratamentos pendentes. Quando anotar um com "próxima dose", aparece aqui.','Atrasada, era':'Atrasada, era','Ya la di':'Já dei',
+'Desde la pesada anterior ganaron':'Desde a pesagem anterior ganharam','kg cada uno, unos':'kg cada um, uns','kg por día.':'kg por dia.','Con dos pesadas o más te muestro cuánto ganan por día.':'Com duas pesagens ou mais eu mostro quanto ganham por dia.','Cuando anotes una pesada, acá ves cómo sube el peso promedio de cada categoría.':'Quando anotar uma pesagem, aqui você vê como sobe o peso médio de cada categoria.',
+'kg promedio':'kg em média','pesados':'pesados','contados':'contados','de':'de',
+'¿Cuántos nacieron?':'Quantos nasceram?','¿Cuántos compraste?':'Quantos você comprou?','¿Cuántos vendiste?':'Quantos você vendeu?','¿Cuántos murieron?':'Quantos morreram?','¿Cuántos pasan?':'Quantos passam?','¿Cuántos contaste?':'Quantos você contou?','¿A cuántos?':'Em quantos?','¿Cuántos pesaste?':'Quantos você pesou?',
+'¿Qué nacieron?':'O que nasceu?','Pasan de':'Passam de','Pasan a':'Passam para','¿Qué categoría contaste?':'Qual categoria você contou?','¿A qué categoría?':'Em qual categoria?','¿Qué categoría pesaste?':'Qual categoria você pesou?','¿Qué categoría?':'Qual categoria?',
+'Machos':'Machos','Hembras':'Fêmeas','Hoy hay':'Hoje há','¿Qué les diste?':'O que você deu?','Por ejemplo: aftosa, ivermectina, clostridiosis':'Por exemplo: aftosa, ivermectina, clostridiose',
+'El número que escribas pasa a ser el total de esa categoría desde ese día.':'O número que você escrever passa a ser o total dessa categoria desde esse dia.','Peso promedio por animal, en kilos':'Peso médio por animal, em quilos','¿Por qué?':'Por quê?',
+'Enfermedad':'Doença','Parto':'Parto','Accidente':'Acidente','Abigeato':'Roubo de gado','No se sabe':'Não se sabe',
+'Kilos en total (si los tienes)':'Quilos no total (se tiver)','¿Cómo fue el precio?':'Como foi o preço?','Por kilo':'Por quilo','Por cabeza':'Por cabeça','Total':'Total','Precio por kilo':'Preço por quilo','Precio por cabeza':'Preço por cabeça','Total de la operación':'Total da operação','Precio':'Preço',
+'¿A quién le vendiste?':'Para quem você vendeu?','¿A quién le compraste?':'De quem você comprou?','Nombre':'Nome','Costo total (si quieres)':'Custo total (se quiser)','¿Cuándo toca la próxima dosis?':'Quando é a próxima dose?','En 21 días':'Em 21 dias','En 6 meses':'Em 6 meses','En 1 año':'Em 1 ano','No hay':'Não há',
+'Anotar también como ingreso en Finanzas':'Anotar também como entrada em Finanças','Anotar también como gasto en Finanzas':'Anotar também como gasto em Finanças','Anotar el costo también como gasto en Finanzas':'Anotar o custo também como gasto em Finanças',
+'Por ejemplo: potrero del fondo, caravanas 120 a 135':'Por exemplo: pasto do fundo, brincos 120 a 135','Escribe los kilos en total para calcular el monto.':'Escreva os quilos no total para calcular o valor.',
+'Escribe cuántos animales.':'Escreva quantos animais.','Elige dos categorías distintas.':'Escolha duas categorias diferentes.','Escribe el peso promedio en kilos.':'Escreva o peso médio em quilos.','Escribe qué les diste.':'Escreva o que você deu.','Escribe los kilos en total para calcular el monto, o elige "Total".':'Escreva os quilos no total para calcular o valor, ou escolha "Total".',
+'Venta de ganado':'Venda de gado','Hacienda':'Gado','Veterinaria':'Veterinária','Toca otra vez: también se borra de Finanzas':'Toque de novo: também apaga em Finanças','Anota la dosis de hoy':'Anote a dose de hoje',
+'Categorías de animales':'Categorias de animais','Cambia los nombres o agrega las tuyas, por ejemplo Ovejas o Caballos. Si borras una categoría, lo que ya anotaste en ella se sigue viendo.':'Mude os nomes ou adicione as suas, por exemplo Ovelhas ou Cavalos. Se apagar uma categoria, o que você já anotou nela continua aparecendo.','Nombre de la categoría':'Nome da categoria','+ Agregar categoría':'+ Adicionar categoria','Deja al menos una categoría.':'Deixe pelo menos uma categoria.'
 };
 const tr=s=>LANG==='pt'&&PT[s]!==undefined?PT[s]:s;
 const MESES={es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],pt:['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']};
@@ -492,6 +554,7 @@ async function cargar(){
           ...(dv||[]).filter(d=>!d.rec).map(d=>({id:d.id,src:'dividas',tipo:'pague_por',monto:Number(d.val)||0,mon:d.cur||'BRL',persona:d.quem||'',nota:d.descricao||'',fecha:d.data||soloDia(d.created_at),ts:d.created_at})),
           ...(cp||[]).map(c=>({id:c.id,src:'cuentas_personas',tipo:c.tipo,monto:Number(c.val)||0,mon:c.cur||'BRL',persona:c.persona||'',nota:c.nota||'',fecha:c.data||soloDia(c.created_at),ts:c.created_at}))];
     gruposDb=gr||[];regs=rg||[];compras=cs||[];areas=ar||[];items=ai||[];
+    try{hac=((await api('hacienda','GET',null,'select=*&order=fecha.desc&limit=5000'))||[]).map(filaHac)}catch(e){}
     $('estado').textContent='';
   }catch(e){$('estado').textContent=tr('No se pudieron cargar tus datos. Revisa tu conexión y vuelve a abrir la app.')}
   render();
@@ -515,15 +578,16 @@ function split(id,t){const tot=t.e+t.s;$(id).innerHTML=tot>0?`<i class="e" style
 function gastoDia(d){let s=0;for(const m of movs)if(m.fecha===d&&esGasto(m))s+=conv(m.monto,m.mon,aj.base);return s}
 function barras(id,cols){ // cols: [{x,cur,label,tip,vals:[{v,c}]}]
   const mx=Math.max(1,...cols.flatMap(c=>c.vals.map(v=>v.v)));
-  $(id).innerHTML=cols.map(c=>`<button type="button" class="col ${c.cur?'cur':''}" ${c.data||''} role="listitem" aria-label="${esc(c.label)}"><span class="pb">${c.tip}</span><span class="bars">${c.vals.map(v=>`<i class="b ${v.c}" style="height:${v.v/mx*100}%"></i>`).join('')}</span><span class="x">${esc(c.x)}</span></button>`).join('');
+  $(id).innerHTML=cols.map(c=>`<button type="button" class="col ${c.cur?'cur':''}" ${c.data||''} role="listitem" aria-label="${esc(c.label)}"><span class="pb">${c.tip}</span>${c.top?`<span class="v">${esc(c.top)}</span>`:''}<span class="bars">${c.vals.map(v=>`<i class="b ${v.c}" style="height:${v.v/mx*100}%"></i>`).join('')}</span><span class="x">${esc(c.x)}</span></button>`).join('');
 }
 function render(){
   traducirFijos();
   const n=new Date();$('hoyTxt').textContent=cap(DIAS[LANG][n.getDay()])+' '+n.getDate()+de()+MESES[LANG][n.getMonth()];
   const nom=(USER&&USER.user_metadata&&USER.user_metadata.name)||'';$('hola').textContent=tr('Hola')+(nom?', '+nom.split(' ')[0]:'');
-  for(const v of ['hoy','agenda','fin','mas'])$('v-'+v).hidden=vista!==v;
-  document.querySelectorAll('nav [data-v]').forEach(b=>{if(b.dataset.v===vista)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  pintarHoy();pintarAgenda();pintarFin();pintarMas();
+  $('navCampo').hidden=!aj.ganadoBarra;document.querySelector('nav div').style.setProperty('--nb',aj.ganadoBarra?5:4);
+  for(const v of ['hoy','agenda','fin','campo','mas'])$('v-'+v).hidden=vista!==v;
+  document.querySelectorAll('nav [data-v]').forEach(b=>{if(b.dataset.v===vista||(vista==='campo'&&!aj.ganadoBarra&&b.dataset.v==='mas'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  pintarHoy();pintarAgenda();pintarFin();pintarCampo();pintarMas();
 }
 function tareaHTML(t,conFecha){
   const g=grupo(t.grupo),late=!t.hecha&&t.fecha&&t.fecha<hoy();
@@ -545,6 +609,7 @@ function pintarHoy(){
   $('hDeu').innerHTML=deudas().slice(0,3).map(d=>`<div class="row"><div class="t"><div class="n">${esc(d.nombre)}</div><div class="s">${deudaLineas(d)}</div></div></div>`).join('');
   const dias=[...Array(7)].map((_,i)=>sum(h,i-6)),v=dias.map(gastoDia),tot=v.reduce((a,b)=>a+b,0);
   barras('semana',dias.map((d,i)=>({x:INI[LANG][pd(d).getDay()],cur:d===h,label:diaTxt(d)+': '+fmt(v[i],aj.base,0),tip:`${esc(diaTxt(d))}<br><b>${esc(fmt(v[i],aj.base,0))}</b>`,vals:[{v:v[i],c:'out'}]})));
+  {const px=proximas();$('hoyGan').hidden=!px.length;$('hoyProx').innerHTML=px.length?proxHTML(px,3):''}
   $('semana').setAttribute('aria-label',tr('Gastos de los últimos 7 días'));
   $('semNota').textContent=tot>0?`${tr('En total')} ${fmt(tot,aj.base,0)} ${tr('esta semana.')}`:tr('Todavía no anotaste gastos esta semana.');
 }
@@ -612,9 +677,10 @@ function pintarMas(){
   $('masInicio').hidden=!!masVista;$('masSalud').hidden=masVista!=='salud';$('masLista').hidden=!masVista||masVista==='salud';
   const pc=compras.filter(c=>!c.done).length,sem=regs.filter(r=>r.data>=sum(hoy(),-6));
   const tl=[{id:'salud',n:tr('Salud'),s:sem.length?sem.length+' '+tr('registros esta semana'):'',c:'#0e8a5f',i:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>'},
+    {id:'campo',v:1,n:tr('Ganado'),s:hac.length?nf(totalCab(stock()))+' '+tr('cabezas'):'',c:'#2f7d4f',i:'<path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/>'},
     {id:'compras',n:tr('Compras'),s:pc?pend(pc):'',c:'#b7791f',i:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l3 12h11l2-8H6"/>'},
     ...areas.map(a=>({id:a.id,n:a.nome||'',s:(()=>{const k=items.filter(x=>x.area_id===a.id&&!x.done).length;return k?pend(k):''})(),c:'#1f3a93',emoji:a.icon,i:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'}))];
-  $('tiles').innerHTML=tl.map(t=>`<button class="tile" data-sec="${esc(t.id)}"><span class="tic" style="color:${t.c}">${icon(t.i)}</span><span class="tn">${esc(t.n)}</span><span class="ts">${esc(t.s)}</span></button>`).join('')+`<button class="tile nueva" id="secNueva"><span class="tic">${icon('<path d="M12 5v14M5 12h14"/>')}</span><span class="tn">${tr('+ Nueva sección')}</span></button>`;
+  $('tiles').innerHTML=tl.map(t=>`<button class="tile" ${t.v?'data-v':'data-sec'}="${esc(t.id)}"><span class="tic" style="color:${t.c}">${icon(t.i)}</span><span class="tn">${esc(t.n)}</span><span class="ts">${esc(t.s)}</span></button>`).join('')+`<button class="tile nueva" id="secNueva"><span class="tic">${icon('<path d="M12 5v14M5 12h14"/>')}</span><span class="tn">${tr('+ Nueva sección')}</span></button>`;
   if(masVista==='salud')pintarSalud();
   else if(masVista)pintarLista();
 }
@@ -689,6 +755,158 @@ async function guardarSeccion(){
   catch(e){$('fErr').textContent=tr('No se pudo guardar. Prueba de nuevo.');return}
   $('dlg').close();toast(tr('Guardado'));await cargar();
 }
+
+/* ================= ganado ================= */
+const ANIM={es:['Vacas','Vaquillonas','Terneros','Terneras','Novillos','Toros'],pt:['Vacas','Novilhas','Bezerros','Bezerras','Novilhos','Touros']};
+const anim=()=>aj.anim&&aj.anim.length?aj.anim:ANIM[LANG]||ANIM.es;
+const HT={nac:{t:'Nacimiento',c:'#2f7d4f',sig:1},compra:{t:'Compra',c:'#3b5bdb',sig:1},venta:{t:'Venta',c:'#d97b29',sig:-1},muerte:{t:'Muerte',c:'#c8372d',sig:-1},
+  cambio:{t:'Cambio de categoría',c:'#1f3a93',sig:0},recuento:{t:'Recuento',c:'#b7791f',sig:0},sanidad:{t:'Vacuna o remedio',c:'#7c3aed',sig:0},pesada:{t:'Pesada',c:'#0891b2',sig:0}};
+const CAUSAS=['Enfermedad','Parto','Accidente','Abigeato','No se sabe'];
+let hac=[],pesoCat='';
+const nf=(n,d=0)=>Number(n).toLocaleString(loc(),{maximumFractionDigits:d});
+const dias=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const ordenH=(a,b)=>(a.fecha+String(a.ts)).localeCompare(b.fecha+String(b.ts));
+const filaHac=h=>({id:h.id,tipo:h.tipo,cat:h.cat||'',cat2:h.cat2||'',cant:Number(h.cant)||0,fecha:h.fecha||soloDia(h.created_at),nota:h.nota||'',persona:h.persona||'',causa:h.causa||'',prod:h.prod||'',prox:h.prox||'',proxHecha:!!h.prox_hecha,kg:Number(h.kg)||0,kgProm:Number(h.kg_prom)||0,modo:h.modo||'',precio:Number(h.precio)||0,total:Number(h.total)||0,mon:h.cur||'',gastoId:h.gasto_id||'',ingresoId:h.ingreso_id||'',ts:h.created_at});
+function stock(){const s={};anim().forEach(c=>s[c]=0);
+  for(const h of [...hac].sort(ordenH)){const n=h.cant;
+    if(h.tipo==='recuento')s[h.cat]=n;
+    else if(h.tipo==='cambio'){s[h.cat]=(s[h.cat]||0)-n;s[h.cat2]=(s[h.cat2]||0)+n}
+    else if(HT[h.tipo]&&HT[h.tipo].sig)s[h.cat]=(s[h.cat]||0)+HT[h.tipo].sig*n}
+  return s}
+const totalCab=s=>Object.values(s).reduce((a,b)=>a+Math.max(0,b),0);
+const proximas=()=>hac.filter(h=>h.tipo==='sanidad'&&h.prox&&!h.proxHecha).sort((a,b)=>a.prox.localeCompare(b.prox));
+function hTitulo(h){const n=nf(h.cant);
+  if(h.tipo==='cambio')return `${n} ${tr('de')} ${h.cat} ${tr('a')} ${h.cat2}`;
+  if(h.tipo==='recuento')return `${h.cat}: ${n} ${tr('contados')}`;
+  if(h.tipo==='sanidad')return `${h.prod||tr('Vacuna o remedio')}, ${n} ${h.cat}`;
+  if(h.tipo==='pesada')return `${h.cat}: ${nf(h.kgProm,1)} ${tr('kg promedio')}`;
+  return `${n} ${h.cat}`}
+function hSub(h){const p=[tr(HT[h.tipo].t)];if(h.persona)p.push(h.persona);if(h.causa)p.push(tr(h.causa));
+  if(h.tipo==='pesada'&&h.cant)p.push(nf(h.cant)+' '+tr('pesados'));if(h.kg&&h.tipo!=='pesada')p.push(nf(h.kg)+' kg');if(h.nota)p.push(h.nota);return p.join(', ')}
+function proxHTML(lista,max){
+  if(!lista.length)return `<p class="empty">${tr('No hay vacunas ni tratamientos pendientes. Cuando anotes uno con "próxima dosis", aparece acá.')}</p>`;
+  return lista.slice(0,max).map(h=>{const d=dias(hoy(),h.prox),cuando=d<0?`<span class="late">${tr('Atrasada, era')} ${esc(diaTxt(h.prox).toLowerCase())}</span>`:esc(diaTxt(h.prox));
+    return `<div class="row"><span class="mico">${icon('<path d="M18 2l4 4M17 7l3-3M19 9l-8.7 8.7a2 2 0 0 1-2.8 0l-1.2-1.2a2 2 0 0 1 0-2.8L15 5M9 11l4 4M5 19l-3 3"/>')}</span><div class="t"><div class="n">${esc(h.prod||tr('Vacuna o remedio'))}, ${esc(h.cat)}</div><div class="s">${cuando}</div></div><button class="small" data-proxok="${esc(h.id)}">${tr('Ya la di')}</button></div>`}).join('')}
+function histHTML(lista){let html='',dia='';
+  for(const h of lista){if(h.fecha!==dia){dia=h.fecha;html+=`<div class="day">${esc(diaTxt(dia))}</div>`}
+    html+=`<button class="li" data-hac="${esc(h.id)}"><span class="dot" style="background:${HT[h.tipo].c}"></span><span class="t"><div class="n">${esc(hTitulo(h))}</div><div class="s">${esc(hSub(h))}</div></span><span class="m ${h.tipo==='venta'?'pos':''}">${h.total?(h.tipo==='venta'?'+':'−')+esc(fmt(h.total,h.mon,0)):''}</span></button>`}
+  return html}
+function pintarCampo(){
+  const enBarra=!!aj.ganadoBarra;$('gVolver').hidden=enBarra;$('gBarra').textContent=tr(enBarra?'Quitar de la barra de abajo':'Poner en la barra de abajo');
+  const s=stock();$('cCab').textContent=nf(totalCab(s));
+  const cats=[...new Set([...anim(),...Object.keys(s).filter(k=>s[k])])];
+  $('rodeo').innerHTML=cats.map(c=>`<div class="rc"><b class="${s[c]<0?'neg':''}">${nf(s[c]||0)}</b><span>${esc(c)}</span></div>`).join('');
+  $('cProx').innerHTML=proxHTML(proximas(),8);
+  const pes=hac.filter(h=>h.tipo==='pesada'&&h.kgProm),pc=[...new Set(pes.map(h=>h.cat))];
+  if(!pc.includes(pesoCat))pesoCat=pc[0]||'';
+  $('gPesoCats').innerHTML=pc.map(c=>`<button type="button" class="chip" data-pc="${esc(c)}" aria-pressed="${c===pesoCat}">${esc(c)}</button>`).join('');
+  const serie=pes.filter(h=>h.cat===pesoCat).sort(ordenH).slice(-6);
+  if(serie.length){
+    barras('gPeso',serie.map((h,i)=>({x:pd(h.fecha).getDate()+'/'+(pd(h.fecha).getMonth()+1),cur:i===serie.length-1,top:nf(h.kgProm),label:`${diaTxt(h.fecha)}: ${nf(h.kgProm,1)} ${tr('kg promedio')}`,tip:`${esc(diaTxt(h.fecha))}<br>${esc(nf(h.kgProm,1))} ${tr('kg promedio')}`,vals:[{v:h.kgProm,c:'g'}]})));
+    const a=serie[serie.length-2],b=serie[serie.length-1];
+    $('gPesoNota').textContent=a&&dias(a.fecha,b.fecha)>0?`${tr('Desde la pesada anterior ganaron')} ${nf(b.kgProm-a.kgProm,1)} ${tr('kg cada uno, unos')} ${nf((b.kgProm-a.kgProm)/dias(a.fecha,b.fecha),2)} ${tr('kg por día.')}`:tr('Con dos pesadas o más te muestro cuánto ganan por día.');
+  }else{$('gPeso').innerHTML='';$('gPesoNota').textContent=tr('Cuando anotes una pesada, acá ves cómo sube el peso promedio de cada categoría.')}
+  const y=hoy().slice(0,4);$('gAnio').textContent=tr('Compras y ventas de')+' '+y;
+  const tot={compra:{n:0,kg:0,v:0},venta:{n:0,kg:0,v:0}};
+  hac.filter(h=>(h.tipo==='compra'||h.tipo==='venta')&&(h.fecha||'').slice(0,4)===y).forEach(h=>{const o=tot[h.tipo];o.n+=h.cant;o.kg+=h.kg;if(h.total)o.v+=conv(h.total,h.mon,aj.base)});
+  const fila=(k,nom)=>`<div class="row"><div class="t"><div class="n">${tr(nom)}</div><div class="s">${nf(tot[k].n)} ${tr('cabezas')}${tot[k].kg?', '+nf(tot[k].kg)+' kg':''}</div></div><div class="m ${k==='venta'?'pos':''}">${esc(fmt(tot[k].v,aj.base,0))}</div></div>`;
+  $('gCv').innerHTML=tot.compra.n||tot.venta.n?fila('venta','Vendiste')+fila('compra','Compraste'):`<p class="empty">${tr('Este año todavía no anotaste compras ni ventas.')}</p>`;
+  const lista=[...hac].sort(ordenH).reverse();
+  $('gHist').innerHTML=lista.length?histHTML(lista):`<p class="empty">${tr('Empieza con uno de los botones de arriba. Si ya tienes animales, usa "Recuento" para anotar cuántos hay de cada categoría.')}</p>`;
+}
+function abrirHac(tipo,h){
+  if(h){form={...h,_k:'hac',_ed:true,_proxOrig:h.prox||''};form.plata=!!(h.gastoId||h.ingresoId);if(!form.mon)form.mon=h.tipo==='sanidad'?'UYU':'USD';if(!form.modo)form.modo='kilo';if(h.tipo==='sanidad'&&h.total)form.precio=h.total}
+  else form={_k:'hac',tipo,cat:leerLS('aldia-anim',anim()[0]),cat2:'',cant:'',fecha:hoy(),nota:'',persona:'',causa:'',prod:'',prox:'',kg:'',kgProm:'',precio:'',mon:tipo==='sanidad'?'UYU':'USD',modo:'kilo',plata:true};
+  if(form.tipo==='cambio'&&!form.cat2)form.cat2=anim().find(c=>c!==form.cat)||'';
+  ['cant','kg','kgProm','precio'].forEach(k=>{if(form[k+'Txt']===undefined)form[k+'Txt']=form[k]?String(form[k]).replace('.',','):''});
+  pintarHac();if(!abierto())$('dlg').showModal();
+}
+function chipsCat(attr,sel){const cs=[...new Set([...anim(),...(sel&&!anim().includes(sel)?[sel]:[])])];
+  return `<div class="chips">${cs.map(c=>`<button type="button" class="chip" data-${attr}="${esc(c)}" aria-pressed="${sel===c}">${esc(c)}</button>`).join('')}</div>`}
+function pintarHac(){
+  const T=HT[form.tipo],tp=form.tipo,dinero=tp==='compra'||tp==='venta',s=stock(),pers=[...new Set(hac.filter(h=>h.persona).map(h=>h.persona))];
+  const fin=tp==='venta'?'Anotar también como ingreso en Finanzas':tp==='compra'?'Anotar también como gasto en Finanzas':'Anotar el costo también como gasto en Finanzas';
+  const qLbl={nac:'¿Cuántos nacieron?',compra:'¿Cuántos compraste?',venta:'¿Cuántos vendiste?',muerte:'¿Cuántos murieron?',cambio:'¿Cuántos pasan?',recuento:'¿Cuántos contaste?',sanidad:'¿A cuántos?',pesada:'¿Cuántos pesaste?'}[tp];
+  const cLbl={nac:'¿Qué nacieron?',cambio:'Pasan de',recuento:'¿Qué categoría contaste?',sanidad:'¿A qué categoría?',pesada:'¿Qué categoría pesaste?'}[tp]||'¿Qué categoría?';
+  const m2=anim(),mach=m2[2]||'',hemb=m2[3]||'';
+  $('frm').innerHTML=`
+    <h2>${esc(form._ed?tr('Cambiar')+': '+tr(T.t).toLowerCase():tr(T.t))}</h2>
+    ${tp==='nac'&&mach&&hemb?`<div class="chips"><button type="button" class="chip" data-hc="${esc(mach)}" aria-pressed="${form.cat===mach}">${tr('Machos')}</button><button type="button" class="chip" data-hc="${esc(hemb)}" aria-pressed="${form.cat===hemb}">${tr('Hembras')}</button></div>`:''}
+    <div><div class="lbl">${tr(cLbl)}</div>${chipsCat('hc',form.cat)}${['recuento','cambio','venta','muerte'].includes(tp)?`<p class="calc">${tr('Hoy hay')} ${nf(s[form.cat]||0)} ${esc(form.cat)}.</p>`:''}</div>
+    ${tp==='cambio'?`<div><div class="lbl">${tr('Pasan a')}</div>${chipsCat('hc2',form.cat2)}</div>`:''}
+    ${tp==='sanidad'?`<div><div class="lbl">${tr('¿Qué les diste?')}</div><input id="hProd" placeholder="${tr('Por ejemplo: aftosa, ivermectina, clostridiosis')}" value="${esc(form.prod)}" autocomplete="off" aria-label="${tr('¿Qué les diste?')}"></div>`:''}
+    <div><div class="lbl">${tr(qLbl)}</div><input id="hCant" class="amt" inputmode="numeric" autocomplete="off" placeholder="0" value="${esc(form.cantTxt)}" aria-label="${tr(qLbl)}">${tp==='recuento'?`<p class="calc">${tr('El número que escribas pasa a ser el total de esa categoría desde ese día.')}</p>`:''}</div>
+    ${tp==='pesada'?`<div><div class="lbl">${tr('Peso promedio por animal, en kilos')}</div><input id="hKgP" inputmode="decimal" autocomplete="off" placeholder="245" value="${esc(form.kgPromTxt)}" aria-label="${tr('Peso promedio por animal, en kilos')}"></div>`:''}
+    ${tp==='muerte'?`<div><div class="lbl">${tr('¿Por qué?')}</div><div class="chips">${CAUSAS.map(c=>`<button type="button" class="chip" data-causa="${esc(c)}" aria-pressed="${form.causa===c}">${tr(c)}</button>`).join('')}</div></div>`:''}
+    ${dinero?`<div><div class="lbl">${tr('Kilos en total (si los tienes)')}</div><input id="hKg" inputmode="decimal" autocomplete="off" placeholder="3.600" value="${esc(form.kgTxt)}" aria-label="${tr('Kilos en total (si los tienes)')}"></div>
+      <div><div class="lbl">${tr('¿Cómo fue el precio?')}</div><div class="chips" style="margin-bottom:8px">${[['kilo','Por kilo'],['cabeza','Por cabeza'],['total','Total']].map(([k,l])=>`<button type="button" class="chip" data-modo="${k}" aria-pressed="${form.modo===k}">${tr(l)}</button>`).join('')}</div>
+      <input id="hPrecio" inputmode="decimal" autocomplete="off" placeholder="${tr(form.modo==='kilo'?'Precio por kilo':form.modo==='cabeza'?'Precio por cabeza':'Total de la operación')}" value="${esc(form.precioTxt)}" aria-label="${tr('Precio')}"><p class="calc" id="hTot"></p></div>
+      <div><div class="lbl">${tr('¿En qué moneda?')}</div><div class="chips">${Object.keys(CUR).map(c=>`<button type="button" class="chip" data-hmon="${c}" aria-pressed="${form.mon===c}">${CUR[c].s} ${tr(CUR[c].n)}</button>`).join('')}</div></div>
+      <div><div class="lbl">${tr(tp==='venta'?'¿A quién le vendiste?':'¿A quién le compraste?')}</div>${pers.length?`<div class="chips" style="margin-bottom:8px">${pers.map(p=>`<button type="button" class="chip" data-hper="${esc(p)}" aria-pressed="${form.persona===p}">${esc(p)}</button>`).join('')}</div>`:''}<input id="hPer" value="${esc(form.persona)}" autocomplete="off" placeholder="${tr('Nombre')}" aria-label="${tr('Nombre')}"></div>`:''}
+    ${tp==='sanidad'?`<div><div class="lbl">${tr('Costo total (si quieres)')}</div><div class="two"><input id="hPrecio" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(form.precioTxt)}" aria-label="${tr('Costo total (si quieres)')}"><div class="chips">${Object.keys(CUR).map(c=>`<button type="button" class="chip" data-hmon="${c}" aria-pressed="${form.mon===c}">${CUR[c].s}</button>`).join('')}</div></div></div>
+      <div><div class="lbl">${tr('¿Cuándo toca la próxima dosis?')}</div><div class="chips" style="margin-bottom:8px">${[['En 21 días',21],['En 6 meses',182],['En 1 año',365]].map(([l,d])=>`<button type="button" class="chip" data-prox="${sum(form.fecha||hoy(),d)}" aria-pressed="${form.prox===sum(form.fecha||hoy(),d)}">${tr(l)}</button>`).join('')}<button type="button" class="chip" data-prox="" aria-pressed="${!form.prox}">${tr('No hay')}</button></div><input id="hProx" type="date" value="${esc(form.prox)}" aria-label="${tr('¿Cuándo toca la próxima dosis?')}"></div>`:''}
+    ${dinero||tp==='sanidad'?`<label class="chk"><input type="checkbox" id="hPlata" ${form.plata?'checked':''}><span>${tr(fin)}</span></label>`:''}
+    <div><div class="lbl">${tr('Nota (si quieres)')}</div><input id="hNota" value="${esc(form.nota)}" autocomplete="off" placeholder="${tr('Por ejemplo: potrero del fondo, caravanas 120 a 135')}" aria-label="${tr('Nota (si quieres)')}"></div>
+    <div><div class="lbl">${tr('¿Cuándo?')}</div><div class="chips" style="margin-bottom:8px"><button type="button" class="chip" data-hf="${hoy()}" aria-pressed="${form.fecha===hoy()}">${tr('Hoy')}</button><button type="button" class="chip" data-hf="${sum(hoy(),-1)}" aria-pressed="${form.fecha===sum(hoy(),-1)}">${tr('Ayer')}</button></div><input id="hFecha" type="date" value="${esc(form.fecha)}" aria-label="${tr('¿Cuándo?')}"></div>
+    <p class="err" id="fErr"></p>
+    <div class="foot"><button type="button" data-x="cerrar">${tr('Cancelar')}</button><button type="submit" class="save">${tr('Guardar')}</button></div>
+    ${form._ed?`<button type="button" class="del" id="hDel">${tr('Borrar')}</button>`:''}`;
+  calcTotal();
+}
+function leerHac(){const g=i=>$(i)?$(i).value:undefined;
+  if(g('hCant')!==undefined)form.cantTxt=g('hCant');if(g('hKg')!==undefined)form.kgTxt=g('hKg');if(g('hKgP')!==undefined)form.kgPromTxt=g('hKgP');
+  if(g('hPrecio')!==undefined)form.precioTxt=g('hPrecio');if(g('hPer')!==undefined)form.persona=g('hPer').trim();
+  if(g('hProd')!==undefined)form.prod=g('hProd').trim();if(g('hNota')!==undefined)form.nota=g('hNota').trim();
+  if(g('hFecha'))form.fecha=g('hFecha');if(g('hProx')!==undefined)form.prox=g('hProx');if($('hPlata'))form.plata=$('hPlata').checked}
+function totalDe(){const p=parseNum(form.precioTxt),n=parseNum(form.cantTxt),kg=parseNum(form.kgTxt);
+  if(!(p>0))return 0;if(form.tipo==='sanidad'||form.modo==='total')return p;if(form.modo==='cabeza')return n>0?p*n:0;return kg>0?p*kg:0}
+function calcTotal(){const e=$('hTot');if(!e)return;leerHac();const t=totalDe();
+  e.textContent=t?`${tr('Total')}: ${fmt(t,form.mon,0)}`:form.modo==='kilo'&&parseNum(form.precioTxt)>0?tr('Escribe los kilos en total para calcular el monto.'):''}
+async function guardarHacForm(){
+  leerHac();const n=parseNum(form.cantTxt),tp=form.tipo;
+  if(!(n>0)&&!(tp==='recuento'&&n===0)){$('fErr').textContent=tr('Escribe cuántos animales.');return}
+  if(tp==='cambio'&&form.cat===form.cat2){$('fErr').textContent=tr('Elige dos categorías distintas.');return}
+  if(tp==='pesada'&&!(parseNum(form.kgPromTxt)>0)){$('fErr').textContent=tr('Escribe el peso promedio en kilos.');return}
+  if(tp==='sanidad'&&!form.prod){$('fErr').textContent=tr('Escribe qué les diste.');return}
+  const tot=Math.round(totalDe()*100)/100;
+  if((tp==='venta'||tp==='compra')&&parseNum(form.precioTxt)>0&&!tot){$('fErr').textContent=tr('Escribe los kilos en total para calcular el monto, o elige "Total".');return}
+  const kg=parseNum(form.kgTxt),fila={tipo:tp,cat:form.cat,cat2:tp==='cambio'?form.cat2:null,cant:Math.round(n),fecha:form.fecha||hoy(),nota:form.nota||null,
+    persona:(tp==='venta'||tp==='compra')?(form.persona||null):null,causa:tp==='muerte'?(form.causa||null):null,
+    prod:tp==='sanidad'?form.prod:null,prox:tp==='sanidad'&&form.prox?form.prox:null,prox_hecha:tp==='sanidad'&&form._ed&&form.prox===form._proxOrig?!!form.proxHecha:false,
+    kg:(tp==='venta'||tp==='compra')&&kg>0?kg:null,kg_prom:tp==='pesada'?Math.round(parseNum(form.kgPromTxt)*10)/10:null,
+    modo:(tp==='venta'||tp==='compra')?form.modo:null,precio:parseNum(form.precioTxt)>0&&tp!=='sanidad'?parseNum(form.precioTxt):null,
+    total:tot||null,cur:tot?form.mon:null,gasto_id:null,ingreso_id:null};
+  const btn=document.querySelector('#frm .save');btn.disabled=true;
+  try{
+    const vieja=form._ed?(form.gastoId?{t:'gastos',id:form.gastoId}:form.ingresoId?{t:'ingresos',id:form.ingresoId}:null):null;
+    if(tot&&form.plata&&['venta','compra','sanidad'].includes(tp)){
+      const t=tp==='venta'?'ingresos':'gastos',desc=tp==='sanidad'?`${form.prod} (${form.cat})`:`${tr(HT[tp].t)} ${tr('de')} ${Math.round(n)} ${form.cat}${form.persona?', '+form.persona:''}`;
+      const row=t==='ingresos'?{desc,val:tot,cur:form.mon,cat:tr('Venta de ganado'),data:fila.fecha}:{descricao:desc,val:tot,cur:form.mon,cat:tr(tp==='compra'?'Hacienda':'Veterinaria'),data:fila.fecha};
+      if(vieja&&vieja.t===t&&movs.some(m=>m.id===vieja.id)){await api(t,'PATCH',row,'id=eq.'+vieja.id);fila[t==='ingresos'?'ingreso_id':'gasto_id']=vieja.id}
+      else{const r=await api(t,'POST',row);const id=r&&r[0]&&r[0].id;if(id)fila[t==='ingresos'?'ingreso_id':'gasto_id']=id;if(vieja)await api(vieja.t,'DELETE',null,'id=eq.'+vieja.id).catch(()=>{})}
+    }else if(vieja)await api(vieja.t,'DELETE',null,'id=eq.'+vieja.id).catch(()=>{});
+    if(form._ed)await api('hacienda','PATCH',fila,'id=eq.'+form.id);else await api('hacienda','POST',fila);
+  }catch(e){btn.disabled=false;$('fErr').textContent=tr('No se pudo guardar. Prueba de nuevo.');return}
+  escLS('aldia-anim',fila.cat);
+  if(!aj.anim){aj.anim=anim().slice();guardarAjustes()}
+  $('dlg').close();toast(tr(form._ed?'Cambiado':'Anotado'));await cargar();
+}
+async function borrarHac(){
+  try{if(form.gastoId)await api('gastos','DELETE',null,'id=eq.'+form.gastoId).catch(()=>{});if(form.ingresoId)await api('ingresos','DELETE',null,'id=eq.'+form.ingresoId).catch(()=>{});
+    await api('hacienda','DELETE',null,'id=eq.'+form.id)}catch(e){toast(tr('No se pudo guardar. Prueba de nuevo.'));return}
+  $('dlg').close();toast(tr('Borrado'));await cargar();
+}
+async function proxHecha(id){const h=hac.find(x=>x.id===id);if(!h)return;
+  try{await api('hacienda','PATCH',{prox_hecha:true},'id=eq.'+id)}catch(e){toast(tr('No se pudo guardar. Prueba de nuevo.'));return}
+  h.proxHecha=true;abrirHac('sanidad');form.cat=h.cat;form.prod=h.prod;form.cantTxt=String(h.cant||'');form.mon=h.mon||'UYU';pintarHac();toast(tr('Anota la dosis de hoy'));cargar();
+}
+function abrirAnim(){form={_k:'anim',lista:anim().slice()};pintarAnim();if(!abierto())$('dlg').showModal()}
+function pintarAnim(){
+  $('frm').innerHTML=`<h2>${tr('Categorías de animales')}</h2><p class="lbl" style="margin:0">${tr('Cambia los nombres o agrega las tuyas, por ejemplo Ovejas o Caballos. Si borras una categoría, lo que ya anotaste en ella se sigue viendo.')}</p>
+    ${form.lista.map((c,i)=>`<div class="gr"><input data-an="${i}" value="${esc(c)}" aria-label="${tr('Nombre de la categoría')}"><button type="button" class="small del" data-ad="${i}">${tr('Borrar')}</button></div>`).join('')}
+    <button type="button" id="anAdd">${tr('+ Agregar categoría')}</button><p class="err" id="fErr"></p>
+    <div class="foot"><button type="button" data-x="cerrar">${tr('Cancelar')}</button><button type="submit" class="save">${tr('Guardar')}</button></div>`}
+function leerAnim(){document.querySelectorAll('[data-an]').forEach(e=>form.lista[+e.dataset.an]=e.value.trim())}
 
 /* ================= tarjetas y cuentas ================= */
 function abrirMedios(){
@@ -1016,6 +1234,7 @@ $('frm').addEventListener('click',async e=>{
     try{await api(form.src,'DELETE',null,'id=eq.'+form.id)}catch(err){toast(tr('No se pudo guardar. Prueba de nuevo.'));return}
     $('dlg').close();toast(tr('Borrado'));await cargar();return;
   }
+  if(b.id==='hDel'){if(!b.dataset.ok){b.dataset.ok='1';b.textContent=tr(form.gastoId||form.ingresoId?'Toca otra vez: también se borra de Finanzas':'Toca otra vez para borrar');return}borrarHac();return}
   if(b.id==='sDel'){
     if(!b.dataset.ok){b.dataset.ok='1';b.textContent=tr('Toca otra vez para borrar la sección y su lista');return}
     try{await api('area_items','DELETE',null,'area_id=eq.'+form.a.id);await api('areas','DELETE',null,'id=eq.'+form.a.id)}catch(err){toast(tr('No se pudo guardar. Prueba de nuevo.'));return}
@@ -1036,16 +1255,28 @@ $('frm').addEventListener('click',async e=>{
     if(b.dataset.gc!==undefined)form.lista[+b.dataset.gc].cor=b.dataset.c;else if(b.dataset.gd!==undefined)form.lista.splice(+b.dataset.gd,1);
     else if(b.id==='gAdd')form.lista.push({clave:'g'+Date.now().toString(36),nome:'',cor:COLS[form.lista.length%COLS.length]});else return;
     pintarGrupos();if(b.id==='gAdd'){const ins=document.querySelectorAll('[data-gn]');ins[ins.length-1].focus()}
+  }else if(k==='hac'){leerHac();
+    if(b.dataset.hc!==undefined)form.cat=b.dataset.hc;else if(b.dataset.hc2!==undefined)form.cat2=b.dataset.hc2;
+    else if(b.dataset.causa)form.causa=b.dataset.causa;else if(b.dataset.modo)form.modo=b.dataset.modo;else if(b.dataset.hmon)form.mon=b.dataset.hmon;
+    else if(b.dataset.hper!==undefined)form.persona=b.dataset.hper;else if(b.dataset.prox!==undefined)form.prox=b.dataset.prox;
+    else if(b.dataset.hf){const old=form.fecha;form.fecha=b.dataset.hf;if(form.prox&&form.tipo==='sanidad'&&!form._ed)form.prox=sum(form.prox,dias(old,form.fecha))}else return;
+    pintarHac();
+  }else if(k==='anim'){leerAnim();
+    if(b.dataset.ad!==undefined)form.lista.splice(+b.dataset.ad,1);else if(b.id==='anAdd')form.lista.push('');else return;
+    pintarAnim();if(b.id==='anAdd'){const ins=document.querySelectorAll('[data-an]');ins[ins.length-1].focus()}
   }else if(k==='medios'){leerMedios();
     if(b.dataset.mt!==undefined)form.lista[+b.dataset.mt].tipo=b.dataset.v2;else if(b.dataset.md!==undefined)form.lista.splice(+b.dataset.md,1);
     else if(b.id==='mAdd')form.lista.push({id:'m'+Date.now().toString(36),nome:'',tipo:'tarjeta'});else return;
     pintarMedios();if(b.id==='mAdd'){const ins=document.querySelectorAll('[data-mn]');ins[ins.length-1].focus()}
   }
 });
+$('frm').addEventListener('input',e=>{if(form._k==='hac'&&['hPrecio','hKg','hCant'].includes(e.target.id))calcTotal()});
 $('frm').addEventListener('submit',async e=>{
   e.preventDefault();const k=form._k;
   if(k==='mov')guardarMovForm();else if(k==='tarea')guardarTareaForm();else if(k==='fx')guardarFx();else if(k==='imp')guardarImport();else if(k==='grupos')guardarGrupos();
-  else if(k==='reg')guardarRegistro();else if(k==='sec')guardarSeccion();
+  else if(k==='reg')guardarRegistro();else if(k==='hac')guardarHacForm();
+  else if(k==='anim'){leerAnim();const l=[...new Set(form.lista.filter(Boolean))];if(!l.length){$('fErr').textContent=tr('Deja al menos una categoría.');return}aj.anim=l;await guardarAjustes();$('dlg').close();render();toast(tr('Guardado'))}
+ else if(k==='sec')guardarSeccion();
   else if(k==='medios'){leerMedios();aj.medios=form.lista.filter(m=>m.nome);await guardarAjustes();$('dlg').close();render();toast(tr('Guardado'))}
   else if(k==='aj'){const v=$('aNom').value.trim();if(v){try{const r=await fetch(SUPA_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+TOK,'Content-Type':'application/json'},body:JSON.stringify({data:{name:v}})});const d=await r.json();if(d&&d.id){USER=d;localStorage.setItem('z-name',v)}}catch(err){}}
     $('dlg').close();render();toast(tr('Guardado'))}
@@ -1068,6 +1299,13 @@ document.addEventListener('click',async e=>{
   if(b.dataset.sec){masVista=b.dataset.sec;render();try{scrollTo(0,0)}catch(err){}return}
   if(b.dataset.volver!==undefined){masVista='';render();return}
   if(b.dataset.reg){abrirRegistro(b.dataset.reg);return}
+  if(b.dataset.h&&HT[b.dataset.h]){abrirHac(b.dataset.h);return}
+  if(b.dataset.hac){const h=hac.find(x=>x.id===b.dataset.hac);if(h)abrirHac(h.tipo,h);return}
+  if(b.dataset.proxok){proxHecha(b.dataset.proxok);return}
+  if(b.dataset.pc!==undefined){pesoCat=b.dataset.pc;render();return}
+  if(b.id==='gBarra'){aj.ganadoBarra=!aj.ganadoBarra;guardarAjustes();render();return}
+  if(b.id==='gCats'){abrirAnim();return}
+  if(b.id==='gVolver'){vista='mas';masVista='';render();return}
   if(b.dataset.regdel){try{await api('registros','DELETE',null,'id=eq.'+b.dataset.regdel)}catch(err){}toast(tr('Borrado'));await cargar();return}
   if(b.dataset.lck){try{await listaTildar(b.dataset.lck)}catch(err){toast(tr('No se pudo guardar. Prueba de nuevo.'))}await cargar();return}
   if(b.dataset.ldel){try{await listaBorrar([b.dataset.ldel])}catch(err){}await cargar();return}
@@ -1086,7 +1324,7 @@ document.addEventListener('click',async e=>{
 $('lAdd').addEventListener('submit',async e=>{e.preventDefault();const v=$('lNuevo').value.trim();if(!v)return;$('lNuevo').value='';try{await listaAgregar(v)}catch(err){toast(tr('No se pudo guardar. Prueba de nuevo.'))}await cargar();$('lNuevo').focus()});
 $('impFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importar(f)});
 $('qTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();anotarFrase()}});
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['hoy','agenda','fin','mas'].includes(h)){vista=h;render()}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['hoy','agenda','fin','campo','mas'].includes(h)){vista=h;render()}});
 addEventListener('focus',()=>{if(TOK&&Date.now()-(cargar.ult||0)>60000){cargar.ult=Date.now();cargar()}});
 
 /* ================= entrar ================= */
@@ -1111,7 +1349,7 @@ function arrancar(){
   const md=(USER&&USER.user_metadata&&USER.user_metadata.aldia)||{};aj={...aj,...md};
   if(md.lang){LANG=md.lang;try{localStorage.setItem('aldia-lang',LANG)}catch(e){}}
   $('qMic').hidden=!(window.SpeechRecognition||window.webkitSpeechRecognition);
-  {const h=location.hash.slice(1);if(['hoy','agenda','fin','mas'].includes(h))vista=h;else if(h==='plata')vista='fin'}
+  {const h=location.hash.slice(1);if(['hoy','agenda','fin','campo','mas'].includes(h))vista=h;else if(h==='plata')vista='fin'}
   render();cargar.ult=Date.now();cargar();
   if(fx.pedida!==hoy())traerFx(false);
 }
