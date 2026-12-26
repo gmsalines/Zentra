@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi panel 2027</title>
+<title>Zentra</title>
 <link rel="manifest" href="/2027.webmanifest">
 <link rel="apple-touch-icon" href="/2027-icono.png">
 <meta name="theme-color" content="#ddd0c2">
@@ -382,7 +382,7 @@ const FALLO="No se pudo guardar. Revisá la conexión y probá de nuevo.";
 /* Escribe en Zentra y vuelve a leer solo lo que cambió */
 async function escribir(fn,tablas,dicho,deshacer){
  try{await fn()}catch(e){toast(FALLO);pintar();return false}
- try{await cargarZ(tablas)}catch(e){avisar("Se guardó, pero no pude volver a leer Zentra. Recargá la página.")}
+ try{await cargarZ(tablas)}catch(e){avisar("Se guardó, pero no pude volver a leer tus datos. Recargá la página.")}
  pintar();if(dicho)toast(dicho,deshacer);return true}
 
 /* ================= El panel (metas, hábitos, carta) también viaja a la cuenta ================= */
@@ -435,7 +435,7 @@ let ultima=0;
 async function refrescarTodo(){
  ultima=Date.now();
  try{await Promise.all([cargarZ(),traerPanel()]);contar();$("#warn").hidden=true;if(IA)traerFx()}
- catch(e){if(e.st===401){cx="login"}else{if(!zOK)cx="sin";avisar("No pude conectarme con Zentra. Lo que marques en metas y hábitos queda guardado acá y se sube cuando vuelva la conexión.")}}
+ catch(e){if(e.st===401){cx="login"}else{if(!zOK)cx="sin";avisar("No pude conectarme. Lo que marques en metas y hábitos queda guardado acá y se sube cuando vuelva la conexión.")}}
  pintarSuave()}
 async function arrancar(){
  const s=await renovar();
@@ -452,7 +452,7 @@ function vistaEntrar(){
    try{const r=await auth("token?grant_type=password",{email:em.value.trim(),password:pw.value}),d=await r.json();
     if(d.access_token){sesion(d);aj=(user&&user.user_metadata&&user.user_metadata.aldia)||{};cx="cargando";pintar();await refrescarTodo()}else decir(r.status===429?"Demasiados intentos. Esperá unos minutos.":"El email o la contraseña no coinciden.")}
    catch(x){decir("No pude conectarme. Revisá internet y probá de nuevo.")}b.disabled=false}},
-  h("h2",{id:"he"},"Entrá con tu cuenta de Zentra"),h("p.soft",null,"Tus metas y todo lo de Zentra, en un solo lugar."),
+  h("h2",{id:"he"},"Entrá con tu cuenta"),h("p.soft",null,"La misma de tu Zentra anterior. Tus metas, tu agenda y tu plata, en un solo lugar."),
   h("label",null,"Email",em),h("label",null,"Contraseña",pw),er,b,
   h("button.enl",{type:"button",onclick:async()=>{if(!em.value.trim()){decir("Escribí tu email arriba y volvé a tocar.");em.focus();return}
    try{const r=await auth("recover?redirect_to="+encodeURIComponent("https://zentra-jet.vercel.app/index.html"),{email:em.value.trim()});decir(r.ok?"Si ese email tiene cuenta, te llega un enlace para cambiar la contraseña.":"No pude enviarlo. Probá en unos minutos.")}catch(x){decir("No pude conectarme.")}}},"Olvidé mi contraseña")))}
@@ -462,10 +462,10 @@ async function salir(){
  try{await fetch(SB+"/auth/v1/logout?scope=local",{method:"POST",headers:cabe()})}catch(e){}
  llave.removeItem("z-refresh");if(!pend){localStorage.removeItem(KEY);localStorage.removeItem(SKEY)}location.reload()}
 function dlgCuenta(){
- abrir(h("h2",null,"Mi cuenta"),h("p",null,cx==="ok"?"Conectada a Zentra.":"Sin conexión en este momento."),
+ abrir(h("h2",null,"Mi cuenta"),h("p",null,cx==="ok"?"Conectada.":"Sin conexión en este momento."),
   h("p.soft",{style:"margin-top:6px"},nube?(sinc&&sinc.sucio?"Tus metas tienen cambios que todavía no se subieron.":"Tus metas están guardadas en tu cuenta: las ves en el celular y en la computadora."):"Tus metas están guardadas solo en este aparato."),
-  h("p.soft",{style:"margin-top:6px"},"Para importar un extracto, conectar WhatsApp o cambiar grupos y categorías, abrí Zentra. Lo que cargues allá aparece acá."),
-  h(".row",null,B("Actualizar",async()=>{dlg.close();await refrescarTodo();if(cx==="ok")toast("Al día")}),h("a.b",{href:"https://zentra-jet.vercel.app/",target:"_blank",rel:"noopener"},"Abrir Zentra"),B("Cerrar sesión",salir),cerrar()))}
+  h("p.soft",{style:"margin-top:6px"},"Para importar un extracto, conectar WhatsApp o cambiar grupos y categorías, abrí tu Zentra anterior. Lo que cargues allá aparece acá."),
+  h(".row",null,B("Actualizar",async()=>{dlg.close();await refrescarTodo();if(cx==="ok")toast("Al día")}),h("a.b",{href:"https://zentra-jet.vercel.app/al-dia.html",target:"_blank",rel:"noopener"},"Abrir la anterior"),B("Cerrar sesión",salir),cerrar()))}
 
 /* ================= Tareas y agenda ================= */
 const grupos=()=>{const m=new Map(GRUPOS.map(([k,n],i)=>[k,{k,n,o:0}]));R.grupos.forEach(g=>g.cor==="__oculto"?m.delete(g.clave):m.set(g.clave,{k:g.clave,n:g.nome,o:g.orden||0}));return[...m.values()].sort((a,b)=>a.o-b.o)};
@@ -589,7 +589,7 @@ function vistaFinanzas(){
    pag.length>0&&h(".blo",null,h("h3",null,"Por pagar"),h("ul.li",null,pag.map(t=>fila(t,1)))),
    (otra||editar)&&h("p.soft",{style:"margin-top:16px"},`Sumado en ${base()} con 1 USD = ${num(tasa("USD"))} UYU y 1 BRL = ${num(tasa("BRL"))} UYU. `,h("button.enl",{type:"button",onclick:dlgFx},"Cambiar cotización")),
    sin.length>0&&h("p.note",{style:"margin-top:12px"},`Lo que está en ${sin.join(" y ")} no se suma: falta la cotización.`),
-   editar&&h(".dos",{style:"margin-top:16px"},etq("Porcentaje a ahorrar",h("input.f",{type:"number",min:0,max:100,value:F.pct,"data-k":"fpct",onchange:e=>{const x=parseFloat(e.target.value);if(x>=0&&x<=100)cambia(()=>F.pct=x);else e.target.value=F.pct}})),etq("Ver todo en",sel(monedas(base()),base(),{"data-k":"fmon",onchange:e=>{const n=e.target.value,v=base();if(D.fin.gastos.length){e.target.value=v;toast("Primero pasá a Zentra los gastos de tu panel");return}cambia(()=>{for(const k in F.meses){const x=F.meses[k];x.ahorro=Math.round(conv(x.ahorro,v,n)*100)/100;x.ingreso=Math.round(conv(x.ingreso,v,n)*100)/100}F.moneda=n})}})))),
+   editar&&h(".dos",{style:"margin-top:16px"},etq("Porcentaje a ahorrar",h("input.f",{type:"number",min:0,max:100,value:F.pct,"data-k":"fpct",onchange:e=>{const x=parseFloat(e.target.value);if(x>=0&&x<=100)cambia(()=>F.pct=x);else e.target.value=F.pct}})),etq("Ver todo en",sel(monedas(base()),base(),{"data-k":"fmon",onchange:e=>{const n=e.target.value,v=base();if(D.fin.gastos.length){e.target.value=v;toast("Primero pasá a tu cuenta los gastos de tu panel");return}cambia(()=>{for(const k in F.meses){const x=F.meses[k];x.ahorro=Math.round(conv(x.ahorro,v,n)*100)/100;x.ingreso=Math.round(conv(x.ingreso,v,n)*100)/100}F.moneda=n})}})))),
   h("div",null,h(".hd",null,h("h3",null,"Movimientos"),B("Anotar plata",()=>dlgMov({}),{"data-k":"nm"},".p")),
    tot.length>0&&h(".ct",null,tot.map(([c,x])=>barra(c,x,tot[0][1]))),
    Object.keys(med).length>0&&h("p.soft",{style:"margin-bottom:10px"},Object.entries(med).map(([k,x])=>`${k}: ${$$(x)}`).join(". ")),
@@ -627,7 +627,7 @@ function vistaListas(){
   h("form.add",{onsubmit:async e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;inp.disabled=true;await escribir(()=>api(tb,"POST",ar?{area_id:ar.id,vals:cs.length?{[cs[0].key]:v}:{txt:v},done:false}:{nome:v,qtd:1,done:false}),[tb]);foco("lnu")}},inp,h("button.b.p",{type:"submit"},"Agregar")),
   its.length?h("ul.li",{style:"margin-top:10px"},its.map(i=>h("li.t",null,h("label",null,h("input",{type:"checkbox",checked:i.done,"data-k":i.id,onchange:()=>escribir(()=>api(tb,"PATCH",{done:!i.done},"id=eq."+i.id),[tb])}),h("span"+(i.done?".done":""),null,i.t,i.s&&h("small.blk",null,i.s))),h("button.x",{type:"button","aria-label":"Borrar "+i.t,onclick:()=>borrarFila(tb,i.id)},"×")))):h("p.soft",{style:"margin-top:14px"},"La lista está vacía."),
   h(".row0",{style:"margin-top:14px"},he.length>0&&B(`Quitar lo tildado (${he.length})`,()=>{const f=R[tb].filter(x=>he.some(y=>y.id===x.id));escribir(()=>api(tb,"DELETE",null,`id=in.(${he.map(x=>x.id).join(",")})`),[tb],"Listo",()=>escribir(()=>api(tb,"POST",f),[tb]))}),
-   ar&&B("Borrar esta lista",()=>abrir(h("h2",null,`¿Borrar la lista ${ar.nome}?`),h("p",null,`Se borra con lo que tiene adentro (${its.length}), también en Zentra. No se puede deshacer.`),h(".row",null,B("Borrar",async()=>{if(await escribir(async()=>{await api("area_items","DELETE",null,"area_id=eq."+ar.id);await api("areas","DELETE",null,"id=eq."+ar.id)},["areas","area_items"],"Borrada"))dlg.close()},{},".p"),cerrar())))))}
+   ar&&B("Borrar esta lista",()=>abrir(h("h2",null,`¿Borrar la lista ${ar.nome}?`),h("p",null,`Se borra con lo que tiene adentro (${its.length}), también en tu Zentra anterior. No se puede deshacer.`),h(".row",null,B("Borrar",async()=>{if(await escribir(async()=>{await api("area_items","DELETE",null,"area_id=eq."+ar.id);await api("areas","DELETE",null,"id=eq."+ar.id)},["areas","area_items"],"Borrada"))dlg.close()},{},".p"),cerrar())))))}
 function dlgLista(){const i=h("input.f",{required:true,maxlength:40,placeholder:"Por ejemplo: Libros de 2027"}),b=h("button.b.p",{type:"submit"},"Crear");
  abrir(h("form",{onsubmit:async e=>{e.preventDefault();const n=i.value.trim();if(!n)return;b.disabled=true;let x;if(await escribir(async()=>x=await api("areas","POST",{nome:n,icon:"",fields:[]}),["areas"])){listaV=x[0].id;dlg.close();pintar()}else b.disabled=false}},h("h2",null,"Nueva lista"),etq("Nombre",i),h(".row",null,b,cerrar())))}
 
@@ -637,9 +637,9 @@ async function pasar(e){
  e.currentTarget.disabled=true;const ts=D.tareas.filter(t=>t.texto.trim()&&!Z.tareas.some(z=>z.texto===t.texto&&z.fecha===t.dia)),gs=D.fin.gastos,n=ts.length+gs.length;
  try{if(ts.length)await api("tasks","POST",ts.map(t=>({text:t.texto,cat:"pessoal",prio:"media",due:t.dia,done:t.hecha,completed_at:t.hecha?de(t.dia).toISOString():null})));cambia0(()=>D.tareas=[]);
   if(gs.length)await api("gastos","POST",gs.map(g=>({descricao:g.nota||g.cat,val:g.monto,cur:base(),cat:PCAT[g.cat]||g.cat,data:g.fecha})));cambia0(()=>D.fin.gastos=[]);
-  await cargarZ(["tasks","gastos"]);toast(n?"Listo, ya están en Zentra":"Ya estaban en Zentra")}catch(x){toast(FALLO)}pintar()}
+  await cargarZ(["tasks","gastos"]);toast(n?"Listo, ya están en tu cuenta":"Ya estaban en tu cuenta")}catch(x){toast(FALLO)}pintar()}
 function vistaPasar(){const a=D.tareas.length,g=D.fin.gastos.length;if(cx!=="ok"||!a&&!g)return null;
- return h(".note.pasar",null,h("span",null,"Tu panel tiene ",[a&&`${a} ${a===1?"tarea":"tareas"}`,g&&`${g} ${g===1?"gasto":"gastos"}`].filter(Boolean).join(" y ")," que todavía no "+(a+g===1?"está":"están")+" en Zentra."),B("Pasar a Zentra",pasar,{},".p"))}
+ return h(".note.pasar",null,h("span",null,"Tu panel tiene ",[a&&`${a} ${a===1?"tarea":"tareas"}`,g&&`${g} ${g===1?"gasto":"gastos"}`].filter(Boolean).join(" y ")," que todavía no "+(a+g===1?"está":"están")+" en tu cuenta."),B("Pasar a mi cuenta",pasar,{},".p"))}
 
 /* ================= Anotar con una frase (usa la misma IA de Zentra; solo en la web) ================= */
 function vistaFraseIA(){
@@ -737,23 +737,55 @@ function flor(i,n,clase){
  s+=`<circle class="ec" r="5.4"/>`;
  for(let j=0;j<21;j++){const t=j*2.39996,e=1.25*Math.sqrt(j);s+=`<circle class="es" cx="${N(Math.cos(t)*e)}" cy="${N(Math.sin(t)*e)}" r=".72"/>`}
  return`<g class="fl" style="--c:${TONO[i]}">${s}</g>`}
-/* Ramas: cada mes es una rama y cada día una hoja, desde la base */
+/* Ramas: cada mes tiene su dibujo y cada día es una hoja, desde la base */
 function ramita(i,n,clase){
  const H=(d,x,y,g,L,w)=>`<g class="${clase(d)}" transform="translate(${N(x)} ${N(y)}) rotate(${N(g)})"><path class="p" d="M0 0C${N(-w)} ${N(-L*.28)} ${N(-w)} ${N(-L*.72)} 0 ${N(-L)}C${N(w)} ${N(-L*.72)} ${N(w)} ${N(-L*.28)} 0 0Z"/></g>`;
- let t="",s="",d=1;
- if(i%3===0){ /* tres tallos en abanico */
+ const G=180/Math.PI;let t="",s="",d=1;
+ /* tallo que sigue una curva f(u), con m hojas repartidas a distancias iguales; cerrada: sin hoja en la punta */
+ const tallo=(f,m,L,w,{desde=0,abre=48,cerrada=false}={})=>{
+  const P=Array.from({length:201},(_,k)=>f(k/200)),A=[0];for(let k=1;k<201;k++)A.push(A[k-1]+Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]));
+  t+=`<path class="tl" d="M${P.filter((_,k)=>k%4===0).map(p=>N(p[0])+" "+N(p[1])).join("L")}${cerrada?"Z":""}"/>`;
+  for(let j=0;j<m;j++){const q=A[200]*(cerrada?j/m:desde+(1-desde)*j/(m-1)),k=Math.min(199,Math.max(0,A.findIndex(a=>a>=q-1e-6))),a=P[k],b=P[k+1],g=Math.atan2(b[0]-a[0],a[1]-b[1])*G,fin=!cerrada&&j===m-1;
+   s+=H(d++,a[0],a[1],g+(fin?0:(j%2?1:-1)*abre),typeof L==="function"?L(j/m,j%2):L,w)}};
+ const recta=(x0,y0,x1,y1,cx,cy)=>u=>[(1-u)*(1-u)*x0+2*u*(1-u)*cx+u*u*x1,(1-u)*(1-u)*y0+2*u*(1-u)*cy+u*u*y1];
+ if(i===0){ /* enero: ramo de tres tallos */
   const c=[Math.floor(n/3),0,Math.floor(n/3)];c[1]=n-c[0]*2;
-  [-34,0,34].forEach((a,k)=>{const A=a*Math.PI/180,L=k===1?88:74,X=u=>Math.sin(A*u)*L*u,Y=u=>46-Math.cos(A*u)*L*u,m=c[k];
+  [-34,0,34].forEach((a,k)=>{const A=a/G,L=k===1?88:74,X=u=>Math.sin(A*u)*L*u,Y=u=>46-Math.cos(A*u)*L*u,m=c[k];
    t+=`<path class="tl" d="M0 50L0 46Q${N(X(.5)*1.05)} ${N(Y(.5))} ${N(X(1))} ${N(Y(1))}"/>`;
-   for(let j=0;j<m;j++){const fin=j===m-1,u=fin?.97:.3+.62*(Math.floor(j/2)*2+(j%2)*.6)/(m-1);s+=H(d++,X(u),Y(u),a*u*1.25+(fin?0:(j%2?1:-1)*50),fin?15:14.5,4.300)}})}
- else if(i%3===1){ /* fronda */
+   for(let j=0;j<m;j++){const fin=j===m-1,u=fin?.97:.3+.62*(Math.floor(j/2)*2+(j%2)*.6)/(m-1);s+=H(d++,X(u),Y(u),a*u*1.25+(fin?0:(j%2?1:-1)*50),fin?15:14.5,4.3)}})}
+ else if(i===1) /* febrero: corazón */
+  tallo(u=>{const a=Math.PI*(1+2*u);return[2.15*16*Math.sin(a)**3,-2-2.15*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))]},n,(_,q)=>q?12:15,4,{cerrada:true,abre:44});
+ else if(i===2){ /* marzo: corona */
+  t=`<circle class="tl" r="32"/>`;for(;d<=n;d++){const a=(d-1)/n*360,A=a/G,q=d%2?1:-1;s+=H(d,Math.sin(A)*32,-Math.cos(A)*32,a+90-q*42,q>0?18:15,4.4)}}
+ else if(i===3) /* abril: rama que se inclina */
+  tallo(recta(-34,48,38,2,-26,-74),n,u=>19-u*5,4,{desde:.1,abre:56});
+ else if(i===4){ /* mayo: palma */
   t=`<path class="tl" d="M0 50V-34"/>`;const m=Math.floor((n-1)/2);
   for(;d<=n;d++){const j=Math.floor((d-1)/2),u=j/m,fin=d>m*2;if(fin&&n%2){s+=H(d,0,-32,0,17,3.6);continue}
-   const sg=d%2?-1:1;s+=H(d,0,36-u*68,sg*(66-u*34),16+20*Math.sin(Math.PI*(.2+u*.66)),3.300)}}
- else{ /* corona */
-  t=`<circle class="tl" r="32"/>`;for(;d<=n;d++){const a=(d-1)/n*360,A=a*Math.PI/180,q=d%2?1:-1;s+=H(d,Math.sin(A)*32,-Math.cos(A)*32,a+90-q*42,q>0?18:15,4.4)}}
+   const sg=d%2?-1:1;s+=H(d,0,36-u*68,sg*(66-u*34),16+20*Math.sin(Math.PI*(.2+u*.66)),3.3)}}
+ else if(i===5){ /* junio: árbol de copa redonda */
+  t=`<path class="tl" d="M0 50V-14M0 26L-15 6M0 18L15 0"/>`;for(;d<=n;d++){const k=n-d,r=6.1*Math.sqrt(k+.4),a=k*137.508;s+=H(d,Math.sin(a/G)*r,-14-Math.cos(a/G)*r,k?a%360:0,13.5,4.6)}}
+ else if(i===6){ /* julio: cristal de invierno, seis brazos */
+  s+=`<g>${H(d++,0,6,0,12,4.6)}</g>`;const m=Math.floor((n-1)/6);
+  for(let b=0;b<6;b++){const a=b*60,A=a/G;t+=`<path class="tl" d="M${N(Math.sin(A)*8)} ${N(-Math.cos(A)*8)}L${N(Math.sin(A)*36)} ${N(-Math.cos(A)*36)}"/>`;
+   for(let j=0;j<m;j++){const fin=j===m-1,r=fin?35:[17,28][j>>1];s+=H(d++,Math.sin(A)*r,-Math.cos(A)*r,a+(fin?0:(j%2?1:-1)*52),fin?14:j<2?13:12,3.6)}}
+  for(;d<=n;)s+=H(d++,0,0,0,8,3)}
+ else if(i===7){ /* agosto: girasol de frente */
+  const a=12;for(const[c,r,L,w,o]of[[a,9,20,5.2,0],[n-a,21,27,4.6,.5]])for(let j=0;j<c;j++){const g=(j+o)/c*360;s+=H(d++,Math.sin(g/G)*r,-Math.cos(g/G)*r,g,L,w)}
+  t=`<circle class="tl" r="6.5"/><circle class="tl" r="2.5"/>`}
+ else if(i===8){ /* septiembre: flor con su tallo */
+  t=`<path class="tl" d="M0 50V-2"/><circle class="tl" cy="-20" r="4.5"/>`;const b=8;
+  for(let j=0;j<b;j++)s+=H(d++,0,43-Math.floor(j/2)*10,(j%2?1:-1)*(62-j*2.5),23-j*1.3,4.8);
+  for(let j=0,c=n-b;j<c;j++){const g=j/c*360,q=j%2;s+=H(d++,Math.sin(g/G)*7,-20-Math.cos(g/G)*7,g,q?16:22,4.2)}}
+ else if(i===9) /* octubre: enredadera en espiral */
+  tallo(u=>{const r=37-31*u,a=Math.PI*(1.05+3.9*u);return[Math.sin(a)*r,-Math.cos(a)*r]},n,u=>14.5-u*5,3.7,{abre:50});
+ else if(i===10){ /* noviembre: laurel abierto */
+  const m=Math.floor(n/2),L=(_,q)=>q?15:17;for(const[q,c]of[[-1,n-m],[1,m]])tallo(u=>{const a=(184-150*u)/G;return[q*Math.sin(a)*34,2-Math.cos(a)*(38)]},c,L,4.5,{desde:.06,abre:42});}
+ else{ /* diciembre: pino */
+  t=`<path class="tl" d="M0 50V-32"/>`;const F=[[5,34,38],[4,19,31],[3,5,24],[2,-8,17],[1,-19,10]];
+  F.forEach(([c,y,W])=>{for(const q of[-1,1])for(let j=0;j<c&&d<n;j++){const u=(j+.55)/c;s+=H(d++,q*W*u*.86,y-(1-u)*9,q*(158-u*34),15,4.1)}});while(d<=n)s+=H(d++,0,-28,0,18,4.6)}
  return`<g class="rm">${t}${s}</g>`}
-const TINTA=[1,2,3,1,3,1,4,2,1,2,1,3];
+const TINTA=[1,4,3,1,2,1,3,4,1,2,1,2];
 const svg=(vb,cuerpo)=>{const d=new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" aria-hidden="true">${cuerpo}</svg>`,"image/svg+xml");return document.importNode(d.documentElement,true)};
 const diasMes=i=>new Date(2027,i+1,0).getDate();
 const boton=()=>!acua()?svg("-12 -12 24 24",`<g transform="rotate(38)"><path d="M0 11C-8.500 6 -8.500 -5 0 -11.500C8.500 -5 8.500 6 0 11Z"/><path class="nv" d="M0 11V-5"/></g>`):svg("-12 -12 24 24",`<path d="${[0,1,2,3,4].map(k=>{const f=t=>{const g=(k*72+t)*Math.PI/180;return g},P=(r,t)=>N(Math.sin(f(t))*r)+" "+N(-Math.cos(f(t))*r);return(k?"":"M"+P(5.2,-36))+`C${P(12.5,-33)} ${P(12.5,33)} ${P(5.2,36)}`}).join("")}Z"/><circle r="2.5"/>`);
@@ -797,7 +829,7 @@ function campoN(o,k,min,at={}){return h("input.f",{type:"number",inputmode:"deci
  guardar();pintar()}})}
 
 const nombre=()=>D.nombre.trim();
-function titulo(){const t=nombre()?"El 2027 de "+nombre():"Mi 2027";document.title=t;const e=$("h1");if(e)e.textContent=t}
+function titulo(){const t=nombre()?"El 2027 de "+nombre():"Mi 2027";const e=$("#sub");if(e)e.textContent=t}
 function colores(){
  const r=document.documentElement;r.dataset.t=D.tema;r.dataset.e=acua()?"acuarela":"calma";
  if(D.color){const c=[1,3,5].map(i=>parseInt(D.color.substr(i,2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
@@ -889,7 +921,7 @@ function foco(k){const e=[...document.querySelectorAll("[data-k]")].find(x=>x.da
 function pintar(){
  const act=document.activeElement?.dataset?.k,p=porDia(),pts=Object.values(p).reduce((a,b)=>a+b,0),H=hoy(),seg=seguidos(p),y=scrollY;
  colores();
- $("#top").replaceChildren(h("div",{style:"min-width:0;flex:1 1 320px"},h("h1"),editar&&h(".name",null,campo(D,"nombre",{"aria-label":"Tu nombre",maxlength:60}))),
+ $("#top").replaceChildren(h("div",{style:"min-width:0;flex:1 1 320px"},h("h1",null,"Zentra"),(cx==="ok"||cx==="sin")&&h("p.soft",{id:"sub"}),editar&&h(".name",null,campo(D,"nombre",{"aria-label":"Tu nombre",maxlength:60}))),
   cx!=="login"&&cx!=="cargando"&&cx!=="inicio"?h(".tools",null,["hoy","finanzas","metas"].includes(vista)&&B(editar?"Listo":"Editar",()=>{editar=!editar;pintar()},{"aria-pressed":String(editar),"data-k":"ed"}),B("Colores",dlgColores,{"data-k":"co"}),B("Copia",dlgCopia,{"data-k":"cp"}),B("Cuenta",dlgCuenta,{"data-k":"cu"})):"");
  titulo();
  const dentro=cx==="ok"||cx==="sin";
@@ -914,9 +946,9 @@ function dlgCopia(){
  const ta=h("textarea.f",{rows:3,"aria-label":"Texto de una copia",placeholder:"O pegá acá el texto de una copia"}),err=h("p",{role:"alert",style:"font-weight:600;margin-top:10px"});
  function leer(t){let o=null;try{o=limpiar(JSON.parse(t))}catch(e){}
   if(!o){err.textContent="Ese archivo o texto no es una copia de este panel. Elegí el que descargaste con Descargar copia.";return}
-  abrir(h("h2",null,"¿Reemplazar lo que hay ahora?"),h("p",null,`La copia tiene ${o.metas.length} metas y ${o.habitos.length} hábitos. Reemplaza tus metas, hábitos y carta. Lo de Zentra no se toca.`),
+  abrir(h("h2",null,"¿Reemplazar lo que hay ahora?"),h("p",null,`La copia tiene ${o.metas.length} metas y ${o.habitos.length} hábitos. Reemplaza tus metas, hábitos y carta. La agenda, la plata y la salud no se tocan.`),
    h(".row",null,B("Reemplazar",()=>{const antes=D;dlg.close();cambia(()=>D=o);toast("Copia cargada",()=>cambia(()=>D=antes))},{},".p"),B("Cancelar",()=>dlg.close())))}
- abrir(h("h2",null,"Copia de seguridad"),h("p.soft",null,"Guarda tus metas, hábitos y carta. Las tareas, la plata y la salud están en Zentra."),
+ abrir(h("h2",null,"Copia de seguridad"),h("p.soft",null,"Guarda tus metas, hábitos y carta. Las tareas, la plata y la salud ya están en tu cuenta."),
   h("h3",null,"Guardar"),h(".row",null,B("Descargar copia",()=>{const u=URL.createObjectURL(new Blob([txt()],{type:"application/json"})),a=h("a",{href:u,download:`panel-2027-copia-${hoy()}.json`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},{},".p"),
    B("Copiar como texto",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(txt());b.textContent="Copiado"}catch(_){ta.value=txt();ta.select();err.textContent="No se pudo copiar solo. El texto quedó seleccionado abajo: copialo a mano."}})),
   h("h3",null,"Cargar"),h(".row",{style:"margin-bottom:10px"},B("Elegir archivo",()=>file.click()),file),ta,err,
