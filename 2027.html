@@ -547,8 +547,9 @@ function deudas(){const p={};
 const mLargo=ym=>{const[a,m]=ym.split("-").map(Number);return MES[m-1][0].toUpperCase()+MES[m-1].slice(1)+" de "+a};
 async function traerFx(){
  const f=D.fin.fx||{};if(f.fecha===hoy()||f.mano)return;
- try{const[u,r]=await Promise.all(["USD","BRL"].map(m=>fetch("/api/cambio?moeda="+m+"&base=UYU").then(x=>x.json()))),U=Number(u.taxa),B=Number(r.taxa);
-  if(U>20&&U<80&&B>3&&B<20){cambia0(()=>D.fin.fx={...f,USD:Math.round(U*1000)/1000,BRL:Math.round(B*1000)/1000,fecha:hoy()});pintarSuave()}}catch(e){}}
+ /* si ayer fue feriado no hay cotización: busca hasta cinco días hacia atrás */
+ for(let i=0;i<5;i++)try{const[u,r]=await Promise.all(["USD","BRL"].map(m=>fetch(`/api/cambio?moeda=${m}&base=UYU&data=${mas(hoy(),-i)}`).then(x=>x.json()))),U=Number(u.taxa),B=Number(r.taxa);
+  if(U>20&&U<80&&B>3&&B<20){cambia0(()=>D.fin.fx={...f,USD:Math.round(U*1000)/1000,BRL:Math.round(B*1000)/1000,fecha:hoy()});pintarSuave();return}}catch(e){return}}
 const cambia0=fn=>{fn();contar();guardar()};
 function dlgFx(){
  const cs=[...new Set(["USD","BRL",...Z.movs.map(m=>m.mon)])].filter(c=>c!=="UYU"),I={};cs.forEach(c=>I[c]=h("input.f",{inputmode:"decimal",value:nTxt(tasa(c)||""),placeholder:"0"}));const er=err();
