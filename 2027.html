@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zentra</title>
 <link rel="manifest" href="/2027.webmanifest">
 <link rel="apple-touch-icon" href="/2027-icono.png">
@@ -365,6 +365,18 @@ a.b{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 @media(max-width:560px){[data-t=rosa] .tools{gap:6px}[data-t=rosa] .tools .b{padding:6px 12px;font-size:14.5px}}
 [data-t=rosa] dialog::backdrop{background:#5a36309e}
 @media(min-width:561px) and (max-width:1000px){[data-t=rosa] :is(.reloj,.frase){min-height:min(64vw,620px)}}
+/* Mis fotos y elegir qué cargar */
+.fot{position:absolute!important;right:12px;bottom:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:#fffcfae6;color:#4b3430;border-color:#0000}
+.fot svg{width:22px!important;height:22px;margin:0!important;display:block!important;fill:none!important;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
+.frase.confoto{cursor:pointer}[data-e] .frase.confoto .arte{inset:0;width:auto;height:auto;aspect-ratio:auto;background-size:cover;background-position:center;filter:none}
+[data-e] .frase.confoto{align-items:flex-start}[data-e] .frase.confoto .tx{width:100%;color:#fff;text-shadow:0 1px 10px #000a,0 0 2px #0008;z-index:0}
+.frase.confoto .tx::before{content:"";position:absolute;inset:-60px -60px -40px;background:linear-gradient(#2a1512a6,#2a151200);z-index:-1;pointer-events:none}.frase.confoto:not(:has(.tx p:not(:empty))) .tx::before{display:none}
+.mfs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.mfs span{position:relative}.mfs img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px}
+.mfs .x{position:absolute;right:4px;top:4px;background:#fffcfae6;color:#3f3533}
+dialog .fijo{position:sticky;bottom:-26px;background:var(--card);margin:12px -26px -26px;padding:14px 26px 20px;border-top:1px solid var(--line)}
+/* iPhone: la hora no tapa el contenido, y la esfera respeta la esquina redonda */
+body{padding-top:env(safe-area-inset-top)}body::after{content:"";position:fixed;z-index:7;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg)}
+[data-t=rosa] .reloj .arte{filter:none}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -717,7 +729,7 @@ async function pasar(e){
   await cargarZ(["tasks","gastos"]);toast(n?"Listo, ya están en tu cuenta":"Ya estaban en tu cuenta")}catch(x){toast(FALLO)}pintar()}
 /* La primera vez en la web no hay metas: se cargan desde el archivo de copia, sin volver a entrar */
 function vistaVacia(){if(cx!=="ok"||D.metas.length||D.habitos.length)return null;
- return h(".note.pasar",null,h("span",null,"Tu cuenta está abierta, pero todavía no tiene metas ni hábitos."),B("Cargar mi plan",()=>dlgCopia(true),{},".p"))}
+ return h(".note.pasar",null,h("span",null,"Todavía no tenés metas ni hábitos. Abrí tu plan y elegí cuáles van."),B("Elegir de mi plan",()=>dlgCopia(true),{},".p"))}
 function vistaPasar(){const a=D.tareas.length,g=D.fin.gastos.length;if(cx!=="ok"||!a&&!g)return null;
  return h(".note.pasar",null,h("span",null,"Tu panel tiene ",[a&&`${a} ${a===1?"tarea":"tareas"}`,g&&`${g} ${g===1?"gasto":"gastos"}`].filter(Boolean).join(" y ")," que todavía no "+(a+g===1?"está":"están")+" en tu cuenta."),B("Pasar a mi cuenta",pasar,{},".p"))}
 
@@ -901,6 +913,47 @@ function dlgLista(a){
 function dlgItem(a,it){
  const F=a.fields.map(f=>[f,h("input.f",{type:f.type==="date"?"date":"text",inputmode:f.type==="number"?"decimal":null,value:String((it&&it.vals||{})[f.key]??""),maxlength:200})]);
  formu(it?"Cambiar":"Agregar a "+a.nome,F.map(([f,i])=>etq(f.label,i)),async()=>{const v={...(it&&it.vals||{})};F.forEach(([f,i])=>v[f.key]=i.value.trim());if(!v[a.fields[0].key])return`Completá ${a.fields[0].label}.`;if(!await escribir(()=>it?api("area_items","PATCH",{vals:v},"id=eq."+it.id):api("area_items","POST",{area_id:a.id,vals:v,done:false}),["area_items"],it?"Guardado":"Agregado"))return FALLO})}
+
+/* ================= Elegir qué cargar del plan ================= */
+function dlgElegir(o){
+ const hay=(l,k,v)=>l.some(x=>x[k]===v),hs=o.habitos.filter(x=>!hay(D.habitos,"nombre",x.nombre)),ms=o.metas.filter(x=>!hay(D.metas,"texto",x.texto)),ts=o.tareas.filter(t=>!D.tareas.some(x=>x.texto===t.texto&&x.dia===t.dia));
+ const si=new Set([...hs,...ms]),cajas=[],b=h("button.b.p",{type:"button",onclick:cargar}),todo=h("button.enl",{type:"button",onclick:()=>{const v=!si.size;[...hs,...ms].forEach(x=>v?si.add(x):si.delete(x));cajas.forEach(([c])=>c.checked=v);contarlos()}});
+ const conT=ts.length?h("input",{type:"checkbox",checked:true}):null,conC=o.carta&&!D.carta?h("input",{type:"checkbox",checked:true}):null;
+ function contarlos(){const n=si.size;b.textContent=n?`Cargar ${n} ${n===1?"elegida":"elegidas"}`:"Cargar";b.disabled=!n&&!conT&&!conC;todo.textContent=n?"Sacar todas":"Marcar todas"}
+ const linea=(c,t)=>h("li.t",null,h("label",null,c,h("span",null,t))),lin=(x,t)=>{const c=h("input",{type:"checkbox",checked:true,onchange:()=>{c.checked?si.add(x):si.delete(x);contarlos()}});cajas.push([c,x]);return linea(c,t)};
+ const grupo=(t,l,f)=>l.length?[h("h3",null,t),h("ul.li",null,l.map(x=>lin(x,f(x))))]:[];
+ function cargar(){const antes=JSON.stringify(D);dlg.close();cambia(()=>{
+   const mapa=new Map();o.habitos.forEach(x=>{const y=D.habitos.find(z=>z.nombre===x.nombre);if(y)mapa.set(x.id,y.id);else if(si.has(x)){D.habitos.push(x);mapa.set(x.id,x.id)}});
+   ms.filter(x=>si.has(x)).forEach(m=>D.metas.push({...m,habito:mapa.get(m.habito)||""}));
+   if(conT&&conT.checked)D.tareas.push(...ts);if(conC&&conC.checked)D.carta=o.carta;
+   if(!D.nombre)D.nombre=o.nombre;if(!D.frase)D.frase=o.frase});
+  toast("Listo, ya están en Zentra",()=>cambia(()=>D=limpiar(JSON.parse(antes))))}
+ contarlos();
+ abrir(h("h2",null,"Elegí qué cargar"),hs.length+ms.length?h("p.soft",null,"Sacá la marca de lo que no quieras. Después podés cambiarlas o sumar otras. ",todo):h("p",null,"Tus metas y hábitos de este archivo ya están cargados."),
+  ...grupo("Hábitos",hs,x=>`${x.nombre}, ${x.veces===7?"todos los días":x.veces===1?"1 vez por semana":x.veces+" veces por semana"}`),...CATS.flatMap(c=>grupo(c,ms.filter(m=>m.cat===c),m=>m.texto)),
+  ...(conT||conC?[h("h3",null,"También"),h("ul.li",null,conT&&linea(conT,ts.length===1?"1 tarea con fecha":`${ts.length} tareas con fecha`),conC&&linea(conC,"Mi carta a fin de 2027"))]:[]),h(".row.fijo",null,b,cerrar()))}
+
+/* ================= Mis fotos en la portada: quedan guardadas solo en este aparato ================= */
+let fotos=[],fotoN=0,fotosDe=null,cargandoF=false;const MAXF=12;
+const bd=()=>new Promise((si,no)=>{const r=indexedDB.open("zentra-fotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>si(r.result);r.onerror=()=>no(r.error)});
+async function bdF(valor){const b=await bd();try{return await new Promise((si,no)=>{const t=b.transaction("f",valor?"readwrite":"readonly"),s=t.objectStore("f"),r=valor?s.put(valor,user.id):s.get(user.id);t.oncomplete=()=>si(r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{b.close()}}
+async function traerFotos(){if(!user||fotosDe===user.id||cargandoF)return;cargandoF=true;const u=user.id;try{fotos=(await bdF())||[]}catch(e){fotos=[]}fotosDe=u;cargandoF=false;fotoN=0;if(fotos.length)pintarSuave()}
+/* Achica la foto para que la app siga liviana */
+async function achicar(f){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,1400/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.84)}finally{URL.revokeObjectURL(u)}}
+function arteFrase(){const a=arte();traerFotos();if(!fotos.length)return a;a.style.backgroundImage=`url(${fotos[fotoN%fotos.length]})`;return a}
+function pasarFoto(){const a=$(".frase .arte");if(!a||fotos.length<2)return;fotoN=(fotoN+1)%fotos.length;const v=a.cloneNode();a.before(v);a.style.backgroundImage=`url(${fotos[fotoN]})`;a.animate([{opacity:0},{opacity:1}],matchMedia("(prefers-reduced-motion:reduce)").matches?1:900).finished.catch(()=>{}).then(()=>v.remove())}
+setInterval(()=>{if(!document.hidden&&!dlg.open&&!matchMedia("(prefers-reduced-motion:reduce)").matches)pasarFoto()},8000);
+const botonFotos=()=>cx==="ok"?h("button.b.fot",{type:"button","aria-label":"Elegir mis fotos","data-k":"fot",onclick:e=>{e.stopPropagation();dlgFotos()}},svg("0 0 24 24",'<path d="M4 7.500h3.500L9 5h6l1.500 2.500H20V19H4Z"/><circle cx="12" cy="13" r="3.500"/>')):null;
+function dlgFotos(){
+ const err=h("p",{role:"alert"}),file=h("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:async()=>{
+  const l=[...file.files].slice(0,MAXF-fotos.length),mal=[];if(!l.length)return;bot.disabled=true;bot.textContent="Preparando";
+  const nuevas=[];for(const f of l)try{nuevas.push(await achicar(f))}catch(e){mal.push(f.name)}
+  const ok=await guardar1([...fotos,...nuevas]);dlgFotos();if(ok&&mal.length)$("#dlg [role=alert]").textContent=mal.length===1?"Una foto no se pudo abrir.":`${mal.length} fotos no se pudieron abrir.`}});
+ const guardar1=async l=>{try{await bdF(l);fotos=l;fotosDe=user.id;fotoN=Math.max(0,Math.min(fotoN,l.length-1));pintar();return true}catch(e){toast("No pude guardar las fotos en este aparato.");return false}};
+ const bot=h("button.b.p",{type:"button",disabled:fotos.length>=MAXF,onclick:()=>file.click()},fotos.length?"Agregar fotos":"Elegir de mi galería");
+ abrir(h("h2",null,"Mis fotos"),h("p.soft",null,fotos.length?`Van cambiando solas en la portada. Podés tener hasta ${MAXF}.`:"Elegí una o varias y aparecen en lugar del florero. Quedan solo en este aparato."),
+  h(".mfs",null,fotos.map((f,i)=>h("span",null,h("img",{src:f,alt:"Foto "+(i+1)}),h("button.x",{type:"button","aria-label":"Sacar foto "+(i+1),onclick:async()=>{await guardar1(fotos.filter((_,j)=>j!==i));dlgFotos()}},"×")))),err,file,
+  h(".row",null,bot,cerrar()))}
 
 /* Revisa y limpia cualquier copia antes de usarla. Devuelve null si no es una copia del panel. */
 function limpiar(o){
@@ -1096,7 +1149,7 @@ function vistaReloj(pts,seg,H){
   h(".datos",null,h("span",null,h("b",null,num(pts)+" puntos"),seg+(seg===1?" día seguido":" días seguidos")),h("span",null,h("b",null,"Nivel "+(Math.floor(pts/250)+1)),"faltan "+(250-res))),
   h(".nivel",{"aria-hidden":"true"},h("i",{style:`width:${res/2.5}%`})))}
 function vistaFrase(){
- return h("section.frase.w",{"aria-label":"Mi frase"},arte(),h(".tx",null,editar?campo(D,"frase",{"aria-label":"Mi frase",maxlength:140}):h("p",null,D.frase),svg("0 0 24 22",'<path d="M12 21C5 15 1 11 1 6.500A5.500 5.500 0 0 1 12 4A5.500 5.500 0 0 1 23 6.500C23 11 19 15 12 21Z"/>')))}
+ return h("section.frase.w"+(fotos.length?".confoto":""),{"aria-label":"Mi frase",onclick:e=>{if(!e.target.closest("button,input"))pasarFoto()}},arteFrase(),h(".tx",null,editar?campo(D,"frase",{"aria-label":"Mi frase",maxlength:140}):h("p",null,D.frase),svg("0 0 24 22",'<path d="M12 21C5 15 1 11 1 6.500A5.500 5.500 0 0 1 12 4A5.500 5.500 0 0 1 23 6.500C23 11 19 15 12 21Z"/>')),botonFotos())}
 
 function vistaSemana(){
  const L=lunes(dia),ds=DIA.map((_,i)=>mas(L,i)),H=hoy(),fin=ds[6];
@@ -1188,8 +1241,9 @@ function dlgCopia(directo){
  const ta=h("textarea.f",{rows:3,"aria-label":"Texto de una copia",placeholder:"O pegá acá el texto de una copia"}),err=h("p",{role:"alert",style:"font-weight:600;margin-top:10px"});
  function leer(t){let o=null;try{o=limpiar(JSON.parse(t))}catch(e){}
   if(!o){err.textContent="Ese archivo o texto no es una copia de este panel. Elegí el que descargaste con Descargar copia.";return}
+  if(directo===true)return dlgElegir(o);
   abrir(h("h2",null,"¿Reemplazar lo que hay ahora?"),h("p",null,`La copia tiene ${o.metas.length} metas y ${o.habitos.length} hábitos. Reemplaza tus metas, hábitos y carta. La agenda, la plata y la salud no se tocan.`),
-   h(".row",null,B("Reemplazar",()=>{const antes=D;dlg.close();cambia(()=>{if(!o.fin.fx)o.fin.fx=D.fin.fx;D=o});toast("Copia cargada",()=>cambia(()=>D=antes))},{},".p"),B("Cancelar",()=>dlg.close())))}
+   h(".row",null,B("Reemplazar",()=>{const antes=D;dlg.close();cambia(()=>{if(!o.fin.fx)o.fin.fx=D.fin.fx;D=o});toast("Copia cargada",()=>cambia(()=>D=antes))},{},".p"),B("Elegir qué sumar",()=>dlgElegir(o)),B("Cancelar",()=>dlg.close())))}
  abrir(h("h2",null,"Copia de seguridad"),h("p.soft",null,"Guarda tus metas, hábitos y carta. Las tareas, la plata y la salud ya están en tu cuenta."),
   h("h3",null,"Guardar"),h(".row",null,B("Descargar copia",()=>{const u=URL.createObjectURL(new Blob([txt()],{type:"application/json"})),a=h("a",{href:u,download:`panel-2027-copia-${hoy()}.json`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},{},".p"),
    B("Copiar como texto",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(txt());b.textContent="Copiado"}catch(_){ta.value=txt();ta.select();err.textContent="No se pudo copiar solo. El texto quedó seleccionado abajo: copialo a mano."}})),
