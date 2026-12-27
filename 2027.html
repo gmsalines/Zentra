@@ -509,7 +509,7 @@ addEventListener("focusout",()=>setTimeout(()=>{if(atrasado&&!document.activeEle
 let ultima=0;
 async function refrescarTodo(){
  ultima=Date.now();
- try{await Promise.all([cargarZ(),traerPanel()]);contar();$("#warn").hidden=true;if(IA)traerFx()}
+ try{await Promise.all([cargarZ(),traerPanel()]);contar();$("#warn").hidden=true;traerFx()}
  catch(e){if(e.st===401){cx="login"}else{if(!zOK)cx="sin";avisar("No pude conectarme. Lo que marques en metas y hábitos queda guardado acá y se sube cuando vuelva la conexión.")}}
  pintarSuave()}
 async function arrancar(){
@@ -624,7 +624,7 @@ const mLargo=ym=>{const[a,m]=ym.split("-").map(Number);return MES[m-1][0].toUppe
 async function traerFx(){
  const f=D.fin.fx||{};if(f.fecha===hoy()||f.mano)return;
  /* si ayer fue feriado no hay cotización: busca hasta cinco días hacia atrás */
- for(let i=0;i<5;i++)try{const[u,r]=await Promise.all(["USD","BRL"].map(m=>fetch(`/api/cambio?moeda=${m}&base=UYU&data=${mas(hoy(),-i)}`).then(x=>x.json()))),U=Number(u.taxa),B=Number(r.taxa);
+ for(let i=0;i<5;i++)try{const[u,r]=await Promise.all(["USD","BRL"].map(m=>fetch(`${IA?"":"https://zentra-jet.vercel.app"}/api/cambio?moeda=${m}&base=UYU&data=${mas(hoy(),-i)}`).then(x=>x.json()))),U=Number(u.taxa),B=Number(r.taxa);
   if(U>20&&U<80&&B>3&&B<20){cambia0(()=>D.fin.fx={...f,USD:Math.round(U*1000)/1000,BRL:Math.round(B*1000)/1000,fecha:hoy()});pintarSuave();return}}catch(e){return}}
 const cambia0=fn=>{fn();contar();guardar()};
 function dlgFx(){
@@ -715,6 +715,9 @@ async function pasar(e){
  try{if(ts.length)await api("tasks","POST",ts.map(t=>({text:t.texto,cat:"pessoal",prio:"media",due:t.dia,done:t.hecha,completed_at:t.hecha?de(t.dia).toISOString():null})));cambia0(()=>D.tareas=[]);
   if(gs.length)await api("gastos","POST",gs.map(g=>({descricao:g.nota||g.cat,val:g.monto,cur:base(),cat:PCAT[g.cat]||g.cat,data:g.fecha})));cambia0(()=>D.fin.gastos=[]);
   await cargarZ(["tasks","gastos"]);toast(n?"Listo, ya están en tu cuenta":"Ya estaban en tu cuenta")}catch(x){toast(FALLO)}pintar()}
+/* La primera vez en la web no hay metas: se cargan desde el archivo de copia, sin volver a entrar */
+function vistaVacia(){if(cx!=="ok"||D.metas.length||D.habitos.length)return null;
+ return h(".note.pasar",null,h("span",null,"Tu cuenta está abierta, pero todavía no tiene metas ni hábitos."),B("Cargar mi plan",()=>dlgCopia(true),{},".p"))}
 function vistaPasar(){const a=D.tareas.length,g=D.fin.gastos.length;if(cx!=="ok"||!a&&!g)return null;
  return h(".note.pasar",null,h("span",null,"Tu panel tiene ",[a&&`${a} ${a===1?"tarea":"tareas"}`,g&&`${g} ${g===1?"gasto":"gastos"}`].filter(Boolean).join(" y ")," que todavía no "+(a+g===1?"está":"están")+" en tu cuenta."),B("Pasar a mi cuenta",pasar,{},".p"))}
 
@@ -771,11 +774,11 @@ function dlgGrupos(){
   if(filtro&&filtro!=="__pagos"&&!q.has(filtro)){filtro="";pintar()}})}
 
 /* ================= WhatsApp ================= */
-const WA_NUM="+1 415 523 8886",WA_JOIN="join stranger-ill";
+const WA_NUM="+1 415 523 8886",WA_JOIN="join stranger-ill",WA_URL="https://wa.me/14155238886?text=";
 function bloqueWa(){
  const c=h(".wa",null,h("p.soft",null,"Mirando si está conectado…"));if(cx!=="ok"){c.replaceChildren(h("p.soft",null,"Necesita conexión."));return c}
  const gen=async e=>{const b=e.currentTarget;b.disabled=true;const cod=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
-  try{await api("whatsapp_link_codes","POST",{code:cod,lang:"es"});c.replaceChildren(h("ol",null,h("li",null,"En WhatsApp, mandale ",h("b",null,WA_JOIN)," al ",h("b",null,WA_NUM),"."),h("li",null,"Después mandale este código: ",h("b.cod",null,cod))),h("p.soft",null,"El código vale 15 minutos."),h("a.b",{href:"https://wa.me/14155238886?text="+encodeURIComponent(WA_JOIN),target:"_blank",rel:"noopener"},"Abrir WhatsApp"))}
+  try{await api("whatsapp_link_codes","POST",{code:cod,lang:"es"});c.replaceChildren(h("ol",null,h("li",null,"En WhatsApp, mandale ",h("b",null,WA_JOIN)," al ",h("b",null,WA_NUM),"."),h("li",null,"Después mandale este código: ",h("b.cod",null,cod))),h("p.soft",null,"El código vale 15 minutos."),h(".row0",null,h("a.b",{href:WA_URL+encodeURIComponent(WA_JOIN),target:"_blank",rel:"noopener"},"1. Mandar la frase"),h("a.b",{href:WA_URL+cod,target:"_blank",rel:"noopener"},"2. Mandar el código")))}
   catch(x){b.disabled=false;toast("No pude generar el código. Probá de nuevo.")}};
  api("whatsapp_links","GET",null,"select=phone").then(w=>c.replaceChildren(h("p",null,w.length?`Conectado al ${String(w[0].phone).replace("whatsapp:","")}. Mandale un texto o un audio, como "súper 230 reales", y queda anotado acá.`:"Conectalo y anotá mandando un texto o un audio, como \"súper 230 reales\" o \"dentista el martes a las 10\"."),B(w.length?"Conectar otro número":"Conectar WhatsApp",gen))).catch(()=>c.replaceChildren(h("p.soft",null,"No pude ver el estado de WhatsApp.")));
  return c}
@@ -1165,7 +1168,7 @@ function pintar(){
  titulo();
  const dentro=cx==="ok"||cx==="sin";
  $("#nav").replaceChildren(dentro?barraNav():"");
- $("#app").replaceChildren(...[!dentro?(cx==="login"?vistaEntrar():h("p.soft",{role:"status",style:"padding:40px 0"},"Abriendo tu 2027")):[vistaPasar(),
+ $("#app").replaceChildren(...[!dentro?(cx==="login"?vistaEntrar():h("p.soft",{role:"status",style:"padding:40px 0"},"Abriendo tu 2027")):[vistaVacia(),vistaPasar(),
   vista==="hoy"?[h(".hero",null,vistaReloj(pts,seg,H),vistaFrase(),vistaAnio(p)),vistaFraseIA(),h(".work.w",null,vistaSemana(),vistaDia())]
   :vista==="metas"?[vistaMetas(),vistaCarta()]:cx!=="ok"?h("section.caja.w",null,h("h2",null,VISTAS[vista][0]),h("p",{style:"margin:10px 0 16px"},"Esta parte necesita conexión."),B("Probar de nuevo",arrancar,{},".p"))
   :vista==="agenda"?vistaAgenda():vista==="finanzas"?vistaFinanzas():vista==="salud"?vistaSalud():vistaListas()]].flat(9).filter(Boolean));
@@ -1180,18 +1183,18 @@ const cerrar=()=>B("Cerrar",()=>dlg.close());
 function dlgColores(){
  abrir(h("h2",null,"Colores"),h(".sw",null,Object.entries(TEMAS).map(([k,[n,c]])=>B([h("i",{style:"background:"+c}),n],()=>{cambia(()=>{D.tema=k;D.color=""});dlgColores()},{"aria-pressed":String(D.tema===k&&!D.color)}))),
   h("label",{style:"display:flex;gap:12px;align-items:center"},"Otro color",h("input",{type:"color",value:D.color||TEMAS[D.tema][1],style:"width:64px;height:44px",oninput:e=>{D.color=e.target.value;guardar();colores()}})),h(".row",null,cerrar()))}
-function dlgCopia(){
+function dlgCopia(directo){
  const txt=()=>JSON.stringify(D,null,1),file=h("input",{type:"file",accept:".json,application/json,text/plain",hidden:true,onchange:async e=>{const f=e.target.files[0];if(f)leer(await f.text())}});
  const ta=h("textarea.f",{rows:3,"aria-label":"Texto de una copia",placeholder:"O pegá acá el texto de una copia"}),err=h("p",{role:"alert",style:"font-weight:600;margin-top:10px"});
  function leer(t){let o=null;try{o=limpiar(JSON.parse(t))}catch(e){}
   if(!o){err.textContent="Ese archivo o texto no es una copia de este panel. Elegí el que descargaste con Descargar copia.";return}
   abrir(h("h2",null,"¿Reemplazar lo que hay ahora?"),h("p",null,`La copia tiene ${o.metas.length} metas y ${o.habitos.length} hábitos. Reemplaza tus metas, hábitos y carta. La agenda, la plata y la salud no se tocan.`),
-   h(".row",null,B("Reemplazar",()=>{const antes=D;dlg.close();cambia(()=>D=o);toast("Copia cargada",()=>cambia(()=>D=antes))},{},".p"),B("Cancelar",()=>dlg.close())))}
+   h(".row",null,B("Reemplazar",()=>{const antes=D;dlg.close();cambia(()=>{if(!o.fin.fx)o.fin.fx=D.fin.fx;D=o});toast("Copia cargada",()=>cambia(()=>D=antes))},{},".p"),B("Cancelar",()=>dlg.close())))}
  abrir(h("h2",null,"Copia de seguridad"),h("p.soft",null,"Guarda tus metas, hábitos y carta. Las tareas, la plata y la salud ya están en tu cuenta."),
   h("h3",null,"Guardar"),h(".row",null,B("Descargar copia",()=>{const u=URL.createObjectURL(new Blob([txt()],{type:"application/json"})),a=h("a",{href:u,download:`panel-2027-copia-${hoy()}.json`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)},{},".p"),
    B("Copiar como texto",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(txt());b.textContent="Copiado"}catch(_){ta.value=txt();ta.select();err.textContent="No se pudo copiar solo. El texto quedó seleccionado abajo: copialo a mano."}})),
   h("h3",null,"Cargar"),h(".row",{style:"margin-bottom:10px"},B("Elegir archivo",()=>file.click()),file),ta,err,
-  h(".row",null,B("Cargar el texto pegado",()=>leer(ta.value)),cerrar()))}
+  h(".row",null,B("Cargar el texto pegado",()=>leer(ta.value)),cerrar()));if(directo===true)file.click()}
 
 addEventListener("storage",e=>{if(e.key===KEY&&e.newValue){let o=null;try{o=limpiar(JSON.parse(e.newValue))}catch(_){}if(o){D=o;sinc=leer(SKEY,null);pintarSuave()}}});
 document.addEventListener("visibilitychange",()=>{const H=hoy();if(!document.hidden&&H!==ultimoHoy){if(dia===ultimoHoy)dia=H;ultimoHoy=H;if(!editar)pintarSuave()}});

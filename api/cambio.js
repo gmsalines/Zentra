@@ -173,6 +173,8 @@ async function resolverTaxa(moeda, base, data) {
 // ─── Handler principal ────────────────────────────────────────────────────────
 
 export default async function handler(req, res) {
+  // Dato público: también lo lee la app abierta como archivo
+  res.setHeader('Access-Control-Allow-Origin', '*')
   const moeda = (req.query.moeda || '').toUpperCase()
   const base = (req.query.base || 'BRL').toUpperCase()
   const dataParam = req.query.data
@@ -189,10 +191,16 @@ export default async function handler(req, res) {
   }
 
   const dataOperacao = dataParam ? new Date(dataParam + 'T12:00:00') : new Date()
-  const dataConsulta = getDiaAnterior(dataOperacao)
+  let dataConsulta = getDiaAnterior(dataOperacao)
 
   try {
-    const resultado = await resolverTaxa(moeda, base, dataConsulta)
+    let resultado = await resolverTaxa(moeda, base, dataConsulta)
+
+    // Sin fecha pedida, si fue feriado usa el último día hábil con cotización
+    for (let i = 0; !dataParam && !resultado?.taxa && i < 5; i++) {
+      dataConsulta = getDiaAnterior(dataConsulta)
+      resultado = await resolverTaxa(moeda, base, dataConsulta)
+    }
 
     if (!resultado?.taxa) {
       return res.status(404).json({
