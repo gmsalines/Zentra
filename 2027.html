@@ -377,6 +377,7 @@ dialog .fijo{position:sticky;bottom:-26px;background:var(--card);margin:12px -26
 /* iPhone: la hora no tapa el contenido, y la esfera respeta la esquina redonda */
 body{padding-top:env(safe-area-inset-top)}body::after{content:"";position:fixed;z-index:7;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg)}
 [data-t=rosa] .reloj .arte{filter:none}
+.entrar .alta{width:100%;margin:2px 0 8px}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -499,7 +500,7 @@ async function traerPanel(){
  let f;try{f=await api("panel_2027","GET",null,"select=datos,rev")}catch(e){if(e.st===404||e.st===403){nube=false;return}throw e}
  nube=true;
  if(sinc&&sinc.uid!==user.id){anota(KEY+"-otra-cuenta",D);sinc=null;D=vacio()}
- if(!f.length){if(!D.metas.length&&!D.habitos.length)return;const x=await api("panel_2027","POST",{datos:D,rev:1});sinc={uid:user.id,rev:x[0].rev,base:JSON.parse(JSON.stringify(D)),sucio:false};guardaSinc();return}
+ if(!f.length){if(!D.metas.length&&!D.habitos.length&&!D.nombre)return;const x=await api("panel_2027","POST",{datos:D,rev:1});sinc={uid:user.id,rev:x[0].rev,base:JSON.parse(JSON.stringify(D)),sucio:false};guardaSinc();return}
  const r=limpiar(f[0].datos);if(!r)throw new Error("panel ilegible");
  const rj=JSON.stringify(r),base=JSON.parse(rj);
  if(!sinc)D=virgen?r:(anota(KEY+"-antes-de-conectar",D),sumarLocal(r,D));
@@ -532,17 +533,28 @@ async function arrancar(){
 addEventListener("online",()=>{if(cx!=="login")arrancar()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(cx==="ok"||cx==="sin")&&Date.now()-ultima>30000)(cx==="ok"?refrescarTodo():arrancar())});
 
+let creando=false;
 function vistaEntrar(){
- const em=h("input.f",{type:"email",autocomplete:"email",required:true,"data-k":"lem"}),pw=h("input.f",{type:"password",autocomplete:"current-password",required:true,"data-k":"lpw"}),er=h("p",{role:"alert"}),b=h("button.b.p",{type:"submit"},"Entrar");
+ const nom=h("input.f",{autocomplete:"name",maxlength:60,required:true,"data-k":"lno"}),nueva=ENWEB&&creando;
+ const em=h("input.f",{type:"email",autocomplete:"email",required:true,"data-k":"lem"}),pw=h("input.f",{type:"password",autocomplete:nueva?"new-password":"current-password",minlength:nueva?6:null,required:true,"data-k":"lpw"}),er=h("p",{role:"alert"}),b=h("button.b.p",{type:"submit"},nueva?"Crear cuenta":"Entrar");
  const decir=t=>er.textContent=t;
  return h("section.entrar.w",{"aria-labelledby":"he"},h(".foto",{"aria-hidden":"true"}),h("form",{onsubmit:async e=>{e.preventDefault();b.disabled=true;decir("");
+   if(nueva){try{await crearCuenta(nom.value.trim(),em.value.trim(),pw.value,decir)}catch(x){decir("No pude conectarme. Revisá internet y probá de nuevo.")}b.disabled=false;return}
    try{const r=await auth("token?grant_type=password",{email:em.value.trim(),password:pw.value}),d=await r.json();
     if(d.access_token){sesion(d);aj=(user&&user.user_metadata&&user.user_metadata.aldia)||{};cx="cargando";pintar();await refrescarTodo()}else decir(r.status===429?"Demasiados intentos. Esperá unos minutos.":"El email o la contraseña no coinciden.")}
    catch(x){decir("No pude conectarme. Revisá internet y probá de nuevo.")}b.disabled=false}},
-  h("h2",{id:"he"},"Entrá con tu cuenta"),h("p.soft",null,"La misma de tu Zentra anterior. Tus metas, tu agenda y tu plata, en un solo lugar."),
-  h("label",null,"Email",em),h("label",null,"Contraseña",pw),er,b,
-  h("button.enl",{type:"button",onclick:async()=>{if(!em.value.trim()){decir("Escribí tu email arriba y volvé a tocar.");em.focus();return}
+  h("h2",{id:"he"},nueva?"Creá tu cuenta":"Entrá con tu cuenta"),h("p.soft",null,nueva?"Cada cuenta ve solo lo suyo.":"Tus metas, tu agenda y tu plata, en un solo lugar. Si usabas la Zentra anterior, es la misma cuenta."),
+  nueva&&h("label",null,"Nombre",nom),h("label",null,"Email",em),h("label",null,nueva?"Contraseña, de 6 caracteres o más":"Contraseña",pw),er,b,
+  ENWEB&&h("button.b.alta",{type:"button","data-k":"alta",onclick:()=>{creando=!creando;pintar();foco(creando?"lno":"lem")}},nueva?"Ya tengo cuenta":"Crear una cuenta"),
+  !nueva&&h("button.enl",{type:"button",onclick:async()=>{if(!em.value.trim()){decir("Escribí tu email arriba y volvé a tocar.");em.focus();return}
    try{const r=await auth("recover?redirect_to="+encodeURIComponent("https://zentra-jet.vercel.app/index.html"),{email:em.value.trim()});decir(r.ok?"Si ese email tiene cuenta, te llega un enlace para cambiar la contraseña.":"No pude enviarlo. Probá en unos minutos.")}catch(x){decir("No pude conectarme.")}}},"Olvidé mi contraseña")))}
+async function crearCuenta(nombre,email,password,decir){
+ if(!nombre){decir("Escribí tu nombre.");return}
+ const r=await auth("signup",{email,password,data:{name:nombre,aldia:{lang:"es"}}}),d=await r.json(),c=d.error_code||"";
+ if(!d.access_token){decir(d.id||d.user?"Cuenta creada. Confirmala desde el email que te llegó y después entrá.":c==="user_already_exists"||c==="email_exists"||/already/i.test(d.msg||"")?"Ese email ya tiene cuenta. Tocá Ya tengo cuenta para entrar.":c==="weak_password"?"Elegí una contraseña más larga, con letras y números.":r.status===429?"Demasiados intentos. Esperá unos minutos.":"No pude crear la cuenta. Revisá el email y probá de nuevo.");return}
+ /* cuenta nueva: empieza vacía, sin nada de quien haya usado antes este aparato */
+ if(D.metas.length||D.habitos.length||D.tareas.length)anota(KEY+"-otra-cuenta",D);
+ sinc=null;localStorage.removeItem(SKEY);sesion(d);creando=false;aj=(user&&user.user_metadata&&user.user_metadata.aldia)||{};D={...vacio(),nombre};virgen=false;localStorage.setItem(KEY,JSON.stringify(D));vista="hoy";cx="cargando";pintar();await refrescarTodo()}
 async function salir(){
  if(sinc&&sinc.sucio)await subir();
  const pend=!nube||(sinc&&sinc.sucio);
@@ -729,7 +741,7 @@ async function pasar(e){
   await cargarZ(["tasks","gastos"]);toast(n?"Listo, ya están en tu cuenta":"Ya estaban en tu cuenta")}catch(x){toast(FALLO)}pintar()}
 /* La primera vez en la web no hay metas: se cargan desde el archivo de copia, sin volver a entrar */
 function vistaVacia(){if(cx!=="ok"||D.metas.length||D.habitos.length)return null;
- return h(".note.pasar",null,h("span",null,"Todavía no tenés metas ni hábitos. Abrí tu plan y elegí cuáles van."),B("Elegir de mi plan",()=>dlgCopia(true),{},".p"))}
+ return h(".note.pasar",null,h("span",null,"Todavía no tenés metas ni hábitos."),h(".row0",{style:"margin:0"},B("Crear los míos",()=>{editar=true;ir("metas")},{},".p"),B("Elegir de mi plan",()=>dlgCopia(true))))}
 function vistaPasar(){const a=D.tareas.length,g=D.fin.gastos.length;if(cx!=="ok"||!a&&!g)return null;
  return h(".note.pasar",null,h("span",null,"Tu panel tiene ",[a&&`${a} ${a===1?"tarea":"tareas"}`,g&&`${g} ${g===1?"gasto":"gastos"}`].filter(Boolean).join(" y ")," que todavía no "+(a+g===1?"está":"están")+" en tu cuenta."),B("Pasar a mi cuenta",pasar,{},".p"))}
 
